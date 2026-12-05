@@ -96,6 +96,7 @@ class App {
       <div class="grow"></div>
       <span id="simStatus" class="simstatus">● Live simulation</span>
       <button class="tbtn themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light">☀️</span><span class="th-dark">🌙</span></button>
+      ${typeof computeProgress === 'function' ? '<a class="tbtn plink" href="progress.html" title="My progress and badges">🏅<span class="tl-txt"> Progress</span></a>' : ''}
       <a class="tbtn tlink" href="tutorials.html">🎬 Tutorials</a>
       <button class="tbtn" id="btnHelp">❔ Help</button>
     </header>
@@ -261,14 +262,15 @@ class App {
 
   buildDemoList() {
     const list = DEMOS.filter(d => d.level === this.level);
-    const groupOf = d => !this.adv ? (d.id.match(/b-(simple|series|bell)/) ? 'Electricity basics' : 'Logic gates & displays')
-      : d.id.startsWith('u-') ? 'Arduino UNO' : d.id.startsWith('e-') ? 'ESP8266 (Wi-Fi)' : 'Breadboard & logic ICs';
+    const groupOf = lessonGroup, store = this.goalStore();
     let h = '', last = '';
     for (const d of list) {
       const g = groupOf(d);
       if (g !== last) { h += `<div class="dgroup">${g}</div>`; last = g; }
       const hasVid = typeof VIDEOS !== 'undefined' && VIDEOS.some(x => x.id === d.id);
-      h += `<button class="demo" data-demo="${d.id}"><b>${esc(d.title)}${hasVid ? ' <i class="vbadge" title="Has a video tutorial">🎬</i>' : ''}</b><span>${esc(d.desc)}</span></button>`;
+      const st = typeof lessonStatus === 'function' ? lessonStatus(store, d) : null;
+      const mark = !st ? '' : st.complete ? '<i class="dstat ok" title="Lesson complete">✓</i>' : st.started ? `<i class="dstat part" title="Goals done">${st.done}/${st.goals}</i>` : '';
+      h += `<button class="demo${st && st.complete ? ' done' : ''}${d.id === this.demoId ? ' active' : ''}" data-demo="${d.id}"><b>${esc(d.title)}${hasVid ? ' <i class="vbadge" title="Has a video tutorial">🎬</i>' : ''}${mark}</b><span>${esc(d.desc)}</span></button>`;
     }
     h += `<div class="dgroup">Your own</div><button class="demo" data-demo="__blank"><b>✚ Blank canvas</b><span>${this.adv ? 'Start with an empty breadboard' : 'Start from scratch'}</span></button>`;
     $('#demoList').innerHTML = h;
@@ -314,6 +316,7 @@ class App {
     $('#drawerShade').addEventListener('click', () => this.drawer(null));
     $$('[data-drawer-close]').forEach(b => b.addEventListener('click', () => this.drawer(null)));
     $('#fileIn').addEventListener('change', e => this.importFile(e));
+    window.addEventListener('hashchange', () => this.openFromHash(true)); // share/lesson link pasted into an open tab
 
     // share dialog
     const shareBox = $('#shareBox');
@@ -703,17 +706,22 @@ class App {
     const st = this.goalStore(); st[this.goals.id] = [...this.goals.done];
     try { localStorage.setItem('pinsketch-goals', JSON.stringify(st)); } catch (e) { /* ignore */ }
   }
-  resetGoals() { if (!this.goals) return; this.goals = new GoalTracker(this.goals.id, []); this.saveGoals(); this._goalSolve = -1; this.renderGoals(); }
+  resetGoals() { if (!this.goals) return; this.goals = new GoalTracker(this.goals.id, []); this.saveGoals(); this._goalSolve = -1; this.renderGoals(); this.buildDemoList(); }
   checkGoals(now) {
     const G = this.goals;
     if (!G || G.complete || this._goalSolve === this.solveCount || now - (this._goalT || 0) < 200) return;
     this._goalT = now; this._goalSolve = this.solveCount;
     const fresh = G.evaluate(this.circ, this.solver);
     if (!fresh.length) return;
-    this.saveGoals(); this.renderGoals();
+    const hasBadges = typeof earnedBadges === 'function';
+    const before = hasBadges ? earnedBadges(computeProgress(this.goalStore())) : [];
+    this.saveGoals(); this.renderGoals(); this.buildDemoList();
     if (G.complete) {
-      this.toast('🎉 Lesson complete! Pick the next one in 🎓 Demos.');
+      const after = hasBadges ? earnedBadges(computeProgress(this.goalStore())) : [];
+      const newBadges = hasBadges ? BADGES.filter(b => after.includes(b.id) && !before.includes(b.id)) : [];
+      this.toast(newBadges.length ? `🎉 Lesson complete! 🏅 New badge: ${newBadges.map(b => b.icon + ' ' + b.name).join(', ')}` : '🎉 Lesson complete! Pick the next one in 🎓 Demos.');
       track('lesson_complete', { lesson: G.id });
+      for (const b of newBadges) track('badge_earned', { badge: b.id });
     } else {
       this.toast('✅ ' + G.goals[fresh[fresh.length - 1]].text.split('.')[0]);
       for (const i of fresh) track('goal_done', { lesson: G.id, goal: i });
@@ -730,7 +738,7 @@ class App {
     box.innerHTML = `<div class="goals-h"><b>${G.complete ? '🎉 Lesson complete' : first ? '👋 Start here' : '🎯 Your goals'}</b><span>${k} / ${n}</span></div>
       ${first ? '<p class="small">New to PinSketch? Do these steps on the circuit. Each one ticks itself when you get it right.</p>' : ''}
       <ol>${G.goals.map((g, i) => `<li class="${G.done.has(i) ? 'ok' : i === cur ? 'cur' : ''}"><span class="gk">${G.done.has(i) ? '✓' : i + 1}</span><span>${esc(g.text)}</span></li>`).join('')}</ol>
-      ${k ? '<button class="linkbtn" id="goalReset">↺ Start the goals again</button>' : ''}`;
+      <div class="goals-f">${G.complete && typeof computeProgress === 'function' ? '<a class="linkbtn" href="progress.html">🏅 See your progress and badges</a>' : ''}${k ? '<button class="linkbtn" id="goalReset">↺ Start the goals again</button>' : ''}</div>`;
     chip.style.display = '';
     chip.classList.toggle('done', G.complete);
     chip.innerHTML = G.complete ? '🎉 Done' : `🎯 ${k}/${n}<span>${esc(G.goals[cur].text.split('.')[0])}</span>`;
@@ -1051,17 +1059,33 @@ class App {
   doUndo() { if (!this.undoStack.length) return; this.redoStack.push(this.snapshot()); this.restore(this.undoStack.pop()); }
   doRedo() { if (!this.redoStack.length) return; this.undoStack.push(this.snapshot()); this.restore(this.redoStack.pop()); }
   changed() { this.dirty = true; this.saveSoon(); if (this.rtab === 'props') this.renderProps(); }
+  saveNow() {
+    try { localStorage.setItem(this.storeKey, JSON.stringify({ v: 1, demo: this.demoId, circuit: this.circ.toJSON(), untrusted: this.untrustedCode || undefined })); } catch (e) { /* storage may be unavailable */ }
+  }
   saveSoon() {
     clearTimeout(this._saveT);
-    this._saveT = setTimeout(() => {
-      try { localStorage.setItem(this.storeKey, JSON.stringify({ v: 1, demo: this.demoId, circuit: this.circ.toJSON(), untrusted: this.untrustedCode || undefined })); } catch (e) { /* storage may be unavailable */ }
-    }, 400);
+    this._saveT = setTimeout(() => this.saveNow(), 400);
+  }
+  // #c=... (share link) or #demo=... (lesson link). `live`: the page was already open (link pasted into this tab)
+  openFromHash(live) {
+    const cm = /[#&]c=([\w.-]+)/.exec(location.hash || '');
+    if (cm && typeof decodeShare === 'function') {
+      if (live) { clearTimeout(this._saveT); this.saveNow(); } // openShared keeps the saved circuit one Undo away
+      return this.openShared(cm[1]);
+    }
+    const hm = /demo=([\w-]+)/.exec(location.hash || '');
+    if (!hm || !DEMOS.some(d => d.id === hm[1] && d.level === this.level)) return false;
+    let own = null;
+    if (live) own = { demo: this.demoId, circuit: this.circ.toJSON() };
+    else try { own = JSON.parse(localStorage.getItem(this.storeKey) || 'null'); } catch (e) { own = null; }
+    this.loadDemo(hm[1], true);
+    // the student's own circuit stays one Undo away
+    if (own && own.circuit && own.circuit.comps && own.circuit.comps.length && own.demo !== hm[1]) this.undoStack.push(JSON.stringify(own.circuit));
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    return true;
   }
   loadInitial() {
-    const cm = /[#&]c=([\w.-]+)/.exec(location.hash || '');
-    if (cm && typeof decodeShare === 'function' && this.openShared(cm[1])) return;
-    const hm = /demo=([\w-]+)/.exec(location.hash || '');
-    if (hm && DEMOS.some(d => d.id === hm[1] && d.level === this.level)) { this.loadDemo(hm[1], true); return; }
+    if (this.openFromHash(false)) return;
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(this.storeKey) || 'null'); } catch (e) { saved = null; }
     if (saved && saved.circuit && saved.circuit.comps && saved.circuit.comps.length) {
