@@ -712,9 +712,10 @@ class App {
   resetGoals() { if (!this.goals) return; this.goals = new GoalTracker(this.goals.id, []); this.saveGoals(); this._goalSolve = -1; this.renderGoals(); this.buildDemoList(); }
   checkGoals(now) {
     const G = this.goals;
-    if (!G || G.complete || this._goalSolve === this.solveCount || now - (this._goalT || 0) < 200) return;
+    // re-check after every change; while a board runs, also on a timer (goals like "stays on" need time to pass)
+    if (!G || G.complete || (this._goalSolve === this.solveCount && !this.mcus.size) || now - (this._goalT || 0) < 200) return;
     this._goalT = now; this._goalSolve = this.solveCount;
-    const fresh = G.evaluate(this.circ, this.solver);
+    const fresh = G.evaluate(this.circ, this.solver, now);
     if (!fresh.length) return;
     const hasBadges = typeof earnedBadges === 'function';
     const before = hasBadges ? earnedBadges(computeProgress(this.goalStore())) : [];

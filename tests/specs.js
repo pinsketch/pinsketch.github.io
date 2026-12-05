@@ -223,14 +223,14 @@ test('goals: every lesson has goals', () => {
 for (const id in LESSON_GOALS) {
   test(`goals ${id}: not done at the start, each one reachable in order`, async () => {
     const sim = Sim.demo(id), tr = new GoalTracker(id);
-    assertEq(tr.evaluate(sim.circ, sim.S), [], 'goals already done at the start');
+    assertEq(tr.evaluate(sim.circ, sim.S, sim.now), [], 'goals already done at the start');
     // like the editor, check the goals after every change in the circuit
     const fresh = [];
-    sim.onRun = () => fresh.push(...tr.evaluate(sim.circ, sim.S));
+    sim.onRun = () => fresh.push(...tr.evaluate(sim.circ, sim.S, sim.now));
     try {
       for (let i = 0; i < tr.goals.length; i++) {
         await tr.goals[i].solve(sim);
-        fresh.push(...tr.evaluate(sim.circ, sim.S));
+        fresh.push(...tr.evaluate(sim.circ, sim.S, sim.now));
         assert(fresh.includes(i), `goal ${i + 1} ("${tr.goals[i].text}") did not tick` + (sim.serial ? '\n    serial: ' + sim.serial.slice(-200) : ''));
       }
     } finally { sim.stopBoards(); }
@@ -239,7 +239,7 @@ for (const id in LESSON_GOALS) {
 }
 test('goals: a later goal does not tick before the earlier ones', () => {
   const sim = Sim.demo('b-simple'), tr = new GoalTracker('b-simple');
-  tr.evaluate(sim.circ, sim.S); // bulb is off: goal 2 ("turn it off") is true but must wait
+  tr.evaluate(sim.circ, sim.S, sim.now); // bulb is off: goal 2 ("turn it off") is true but must wait
   assertEq([...tr.done], []);
   assertEq(tr.current(), 0);
 });
@@ -353,10 +353,27 @@ test('challenges: an XOR gate does not pass the NAND-only rule', () => {
   const x = sim.circ.addComp('g_xor', 12, 2);
   sim.circ.addWire([[4, 2], pinWorld(x, pinByName(x, 'A'))]); sim.circ.addWire([[4, 7], pinWorld(x, pinByName(x, 'B'))]);
   sim.circ.addWire([pinWorld(x, pinByName(x, 'Y')), [34, 5]]); sim.run();
-  assertEq(tr.evaluate(sim.circ, sim.S), [0], 'XOR works, so goal 1 ticks, but not the NAND-only goals');
+  assertEq(tr.evaluate(sim.circ, sim.S, sim.now), [0], 'XOR works, so goal 1 ticks, but not the NAND-only goals');
 });
 test('challenges: a series answer lights the bulbs but is not bright enough', () => {
   const sim = Sim.demo('c-parallel'), tr = new GoalTracker('c-parallel');
   LESSON_GOALS['c-parallel'][0].solve(sim);
-  assertEq(tr.evaluate(sim.circ, sim.S), [0]);
+  assertEq(tr.evaluate(sim.circ, sim.S, sim.now), [0]);
+});
+test('challenges: the unchanged lesson code does not solve the Arduino challenges', async () => {
+  const run = async (id, act) => {
+    const sim = Sim.demo(id), tr = new GoalTracker(id), fresh = [];
+    sim.onRun = () => fresh.push(...tr.evaluate(sim.circ, sim.S, sim.now));
+    try { await sim.boot(); await act(sim); } finally { sim.stopBoards(); }
+    return fresh;
+  };
+  assertEq(await run('c-countdown', s => s.wait(9000)), [], 'counting up is not a countdown');
+  assertEq(await run('c-595-pattern', s => s.wait(9000)), [], 'running light / counter never holds 10101010');
+  assertEq(await run('c-toggle', async s => { s.press(s.find('button'), true); await s.wait(100); s.press(s.find('button'), false); await s.wait(200); }), [], 'hold-to-light is not a toggle');
+});
+test('challenges: the 555 speed check reads the real parts', () => {
+  const sim = Sim.demo('c-555-speed'), g = new GoalCtx(sim.circ, sim.S);
+  assert(Math.abs(astableHz(g) - 1.385) < 0.01, 'start ≈ 1.38 Hz, got ' + astableHz(g));
+  sim.find('capacitor').props.uf = 47; sim.run();
+  assert(Math.abs(astableHz(g) - 0.295) < 0.01, '47 µF ≈ 0.29 Hz, got ' + astableHz(g));
 });

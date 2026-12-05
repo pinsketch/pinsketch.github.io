@@ -12,7 +12,7 @@
 'use strict';
 
 class GoalCtx {
-  constructor(circ, S) { this.circ = circ; this.S = S; }
+  constructor(circ, S, now) { this.circ = circ; this.S = S; this.now = now || 0; } // now: ms (real in the editor, simulated in tests)
   parts(type, label) { return this.circ.comps.filter(c => c.type === type && (label === undefined || c.props.label === label)); }
   one(type, label) { return this.parts(type, label)[0] || null; }
   byX(type) { return this.parts(type).sort((a, b) => a.x - b.x || a.y - b.y); }
@@ -40,6 +40,8 @@ class GoalCtx {
   lcd() { const c = this.one('lcd_i2c'); return c && c.st.buf ? c.st.buf.map(l => l.trimEnd()) : ['', '']; }
   running(type) { return this.parts(type).some(c => c.st.running); }
   pressed() { return this.circ.comps.some(c => c.st.pressed); }
+  // cond has been true without a break for at least ms (filters out a few-ms glitch while code reacts)
+  held(mem, cond, ms) { if (!cond) { mem.since = null; return false; } if (mem.since == null) mem.since = this.now; return this.now - mem.since >= ms; }
 
   /* ---- "build it yourself" checks (challenges) ---- */
   // an input to flip: a labelled logic input / switch / button, or { dip: 0, sw: 1 } for a DIP switch
@@ -303,8 +305,8 @@ class GoalTracker {
   }
   get complete() { return this.goals.length > 0 && this.done.size === this.goals.length; }
   // check all goals against the circuit; returns the indexes that were just completed
-  evaluate(circ, S) {
-    const g = new GoalCtx(circ, S), fresh = [];
+  evaluate(circ, S, now) {
+    const g = new GoalCtx(circ, S, now), fresh = [];
     let prevDone = true;
     this.goals.forEach((goal, i) => {
       if (this.done.has(i)) return;
