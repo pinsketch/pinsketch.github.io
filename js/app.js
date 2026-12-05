@@ -280,6 +280,15 @@ class App {
     const week = typeof weeklyChallenge === 'function' ? weeklyChallenge(this.level) : null;
     const groupOf = d => d.challenge ? 'Challenges' : lessonGroup(d), store = this.goalStore();
     let h = '', last = '';
+    const asg = this.assigned ? mine.filter(d => this.assigned[d.id]) : [];
+    if (asg.length) {
+      h += '<div class="dgroup">Assigned to you</div>';
+      for (const d of asg) {
+        const st = typeof lessonStatus === 'function' ? lessonStatus(store, d) : null, x = this.assigned[d.id][0];
+        const mark = !st ? '' : st.complete ? `<i class="dstat ok" title="Complete">${ic('circle-check', 'sm')}</i>` : st.started ? `<i class="dstat part" title="Goals done">${st.done}/${st.goals}</i>` : '';
+        h += `<button class="demo assigned${st && st.complete ? ' done' : ''}${d.id === this.demoId ? ' active' : ''}" data-demo="${d.id}"><b>${esc(d.title)}${mark}</b><span>${esc(x.cls.name)} · ${esc(dueText(x.a.due_at))}</span></button>`;
+      }
+    }
     for (const d of list) {
       const g = groupOf(d);
       if (g !== last) { h += `<div class="dgroup">${g}</div>`; last = g; }
@@ -352,7 +361,7 @@ class App {
     });
     // goals: the chip on the canvas opens the lesson panel (on phones it is hidden)
     $('#goalChip').addEventListener('click', () => { this.rightTab('lesson'); this.drawer('right'); });
-    $('#goals').addEventListener('click', e => { if (e.target.closest('#goalReset')) this.resetGoals(); });
+    $('#goals').addEventListener('click', e => { if (e.target.closest('#goalReset')) this.resetGoals(); if (e.target.closest('#goalHandIn')) this.handIn(false); });
     $('#notice').addEventListener('click', e => { if (e.target.closest('[data-ok]')) $('#notice').classList.remove('show'); });
 
     // tabs
@@ -743,11 +752,20 @@ class App {
       const chal = (DEMOS.find(d => d.id === G.id) || {}).challenge, head = chal ? 'Challenge solved.' : 'Lesson complete.';
       this.toast(newBadges.length ? `${head} New badge: ${newBadges.map(b => b.name).join(', ')}` : chal ? head + ' Try another one from Lessons.' : head + ' Pick the next one from Lessons.', newBadges.length ? 'award' : 'circle-check');
       track('lesson_complete', { lesson: G.id });
+      if (this.assigned && this.assigned[G.id]) this.handIn(true);
       for (const b of newBadges) track('badge_earned', { badge: b.id });
     } else {
       this.toast(G.goals[fresh[fresh.length - 1]].text.split('.')[0], 'circle-check');
       for (const i of fresh) track('goal_done', { lesson: G.id, goal: i });
     }
+  }
+  assignBox(G) {
+    const list = this.assigned && this.assigned[G.id];
+    if (!list) return '';
+    const handed = list.every(x => x.sub && x.sub.has_circuit);
+    return `<div class="goals-a">${list.map(x => `<div class="ga-row">${ic('school', 'sm')}<span><b>${esc(x.cls.name)}</b> · ${esc(dueText(x.a.due_at))}${x.sub && x.sub.has_circuit ? ' · handed in' : ''}</span></div>`).join('')}
+      ${list[0].a.note ? `<p class="small">${esc(list[0].a.note)}</p>` : ''}
+      <div class="ga-f"><button class="linkbtn" id="goalHandIn">${ic('upload', 'sm')}${handed ? 'Hand in again' : G.complete ? 'Hand in my circuit' : 'Hand in what I have now'}</button><span class="small muted">${G.complete ? '' : 'Handed in by itself when every goal ticks.'}</span></div></div>`;
   }
   renderGoals() {
     const box = $('#goals'), chip = $('#goalChip'), G = this.goals;
@@ -761,7 +779,7 @@ class App {
     box.innerHTML = `<div class="goals-h"><b>${G.complete ? ic('circle-check') + (chal ? 'Challenge solved' : 'Lesson complete') : first ? ic('flag') + 'Start here' : chal ? ic('star') + 'Challenge goals' : ic('target') + 'Goals'}</b><span>${k} / ${n}</span></div>
       ${first ? '<p class="small">New to PinSketch? Do these steps on the circuit. Each one ticks itself when you get it right.</p>' : ''}
       <ol>${G.goals.map((g, i) => `<li class="${G.done.has(i) ? 'ok' : i === cur ? 'cur' : ''}"><span class="gk">${G.done.has(i) ? ic('check') : i + 1}</span><span>${esc(g.text)}</span></li>`).join('')}</ol>
-      <div class="goals-f">${G.complete && typeof computeProgress === 'function' ? `<a class="linkbtn" href="progress.html">${ic('award', 'sm')}See your progress and badges</a>` : ''}${k ? `<button class="linkbtn" id="goalReset">${ic('rotate-ccw', 'sm')}Start the goals again</button>` : ''}</div>`;
+      <div class="goals-f">${G.complete && typeof computeProgress === 'function' ? `<a class="linkbtn" href="progress.html">${ic('award', 'sm')}See your progress and badges</a>` : ''}${k ? `<button class="linkbtn" id="goalReset">${ic('rotate-ccw', 'sm')}Start the goals again</button>` : ''}</div>${this.assignBox(G)}`;
     chip.style.display = '';
     chip.classList.toggle('done', G.complete);
     chip.innerHTML = G.complete ? `${ic('circle-check')}Done` : `${ic('target')}${k}/${n}<span>${esc(G.goals[cur].text.split('.')[0])}</span>`;
@@ -1176,7 +1194,41 @@ class App {
         this.buildDemoList();
       }
       if (what === 'auth' && !Account.signedIn) { this.cloud = null; box.classList.remove('open'); }
+      if (what === 'auth') this.loadAssigned();
     });
+    this.loadAssigned();
+  }
+
+  /* ---- classes: assigned lessons and hand-ins ---- */
+  async loadAssigned() {
+    const on = typeof Classes !== 'undefined' && Classes && Account.signedIn;
+    const uid = on ? Account.user.id : null;
+    if (uid === this._assignFor) return;
+    this._assignFor = uid;
+    if (!on) { if (this.assigned) { this.assigned = null; this.buildDemoList(); this.renderGoals(); } return; }
+    try {
+      const m = await Classes.mine(), map = {};
+      for (const a of m.assignments) {
+        const cls = m.classes.find(k => k.id === a.class_id);
+        if (cls) (map[a.lesson] = map[a.lesson] || []).push({ a, cls, sub: m.sub[a.id] || null });
+      }
+      if (this._assignFor !== uid) return;
+      this.assigned = Object.keys(map).length ? map : null;
+      this.buildDemoList(); this.renderGoals();
+    } catch (e) { this._assignFor = undefined; } // classes not set up, or offline: the lab works without them
+  }
+  async handIn(auto) {
+    const G = this.goals, list = G && this.assigned && this.assigned[G.id];
+    if (!list || !Account.signedIn) return;
+    const names = list.map(x => x.cls.name).join(', ');
+    const payload = { goals_done: G.done.size, goals_total: G.goals.length, complete: G.complete, circuit: this.cloudData() };
+    try {
+      for (const x of list) x.sub = Object.assign(x.sub || {}, await Classes.handIn(x.a.id, payload));
+      const msg = `Handed in to ${names}` + (G.complete ? '' : ` (${G.done.size} of ${G.goals.length} goals)`);
+      if (auto) setTimeout(() => this.toast(msg, 'upload'), 2600); else this.toast(msg, 'upload');
+      track('class_handin', { lesson: G.id, auto: !!auto, complete: G.complete });
+    } catch (e) { this.toast('Could not hand in: ' + accountErrorText(e), 'triangle-alert'); }
+    this.renderGoals();
   }
   cloudData() { return { v: 1, circuit: this.circ.toJSON(), untrusted: this.untrustedCode || undefined }; }
   openCloud() {
