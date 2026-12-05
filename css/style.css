@@ -508,3 +508,12 @@ a.tbtn { text-decoration: none; display: inline-block; }
   .dstat.ok { background: #fff; color: #166534; border: 1px solid #166534; }
   .pg-wrap { padding: 0; }
 }
+
+/* ---------- challenges ---------- */
+.dweek { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; background: #f59e0b; color: #1c1917; border-radius: 999px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; }
+.demo.chal { border-color: rgba(245, 158, 11, .45); }
+.demo.chal:hover { border-color: #f59e0b; }
+.pg-group li .dweek { margin: 0 6px 0 auto; }
+.pg-stats { grid-template-columns: 1.4fr repeat(5, 1fr); }
+@media (max-width: 900px) { .pg-stats { grid-template-columns: 1fr 1fr; } }
+[data-theme="light"] .demo.chal { border-color: #fcd34d; }

@@ -12,24 +12,31 @@
     const p = computeProgress(store()), got = earnedBadges(p);
     const stat = (label, a, b, cls) => `<div class="pg-stat ${cls || ''}"><div class="pg-num">${a}<span>/${b}</span></div><div class="pg-lbl">${label}</div><div class="pg-bar"><i style="width:${pct(a, b)}%"></i></div></div>`;
     $('#pgStats').innerHTML = stat('Lessons complete', p.all.complete, p.all.total, 'big') + stat('🟢 Beginner', p.beginner.complete, p.beginner.total)
-      + stat('🔴 Advanced', p.advanced.complete, p.advanced.total) + stat('🎯 Goals ticked', p.goalsDone, p.goalsTotal) + stat('🏅 Badges', got.length, BADGES.length);
+      + stat('🔴 Advanced', p.advanced.complete, p.advanced.total) + stat('⭐ Challenges', p.challengesSum.complete, p.challengesSum.total) + stat('🏅 Badges', got.length, BADGES.length);
     $('#badgeCount').textContent = `${got.length} of ${BADGES.length}`;
     $('#pgBadges').innerHTML = BADGES.map(b => { const on = got.includes(b.id); return `<div class="pg-badge ${on ? 'on' : ''}" title="${esc(b.how)}"><div class="pg-bic">${on ? b.icon : '🔒'}</div><b>${esc(b.name)}</b><span>${on ? 'Earned' : esc(b.how)}</span></div>`; }).join('');
-    let h = '';
+    const li = l => {
+      const st = l.complete ? '<i class="dstat ok">✓</i>' : l.started ? `<i class="dstat part">${l.done}/${l.goals}</i>` : '<i class="dstat none">·</i>';
+      return `<li class="${l.complete ? 'ok' : ''}"><a href="${l.level}.html#demo=${encodeURIComponent(l.id)}">${esc(l.title.replace(/^Challenge: /, ''))}</a>${st}</li>`;
+    };
+    const weeks = ['beginner', 'advanced'].map(lv => weeklyChallenge(lv)).filter(Boolean).map(d => d.id);
+    let h = `<h2>⭐ Challenges</h2><p class="muted">Build it yourself from an almost empty canvas. A new one is picked each week for each level (marked ⭐ This week).</p>`;
+    for (const level of ['beginner', 'advanced']) {
+      const cs = p.challenges.filter(l => l.level === level);
+      h += `<div class="pg-group"><div class="pg-gh"><b>${level === 'beginner' ? '🟢 Beginner' : '🔴 Advanced'} challenges</b><span>${cs.filter(l => l.complete).length}/${cs.length}</span></div><ul>`
+        + cs.map(l => li(l).replace('</a>', weeks.includes(l.id) ? '</a><i class="dweek">This week</i>' : '</a>')).join('') + '</ul></div>';
+    }
     for (const level of ['beginner', 'advanced']) {
       h += `<h2>${level === 'beginner' ? '🟢 Beginner' : '🔴 Advanced'} lessons</h2>`;
       for (const g of p.groups.filter(x => x.level === level)) {
         h += `<div class="pg-group"><div class="pg-gh"><b>${esc(g.name)}</b><span>${g.complete}/${g.total}</span></div><ul>`;
-        for (const l of g.lessons) {
-          const st = l.complete ? '<i class="dstat ok">✓</i>' : l.started ? `<i class="dstat part">${l.done}/${l.goals}</i>` : '<i class="dstat none">·</i>';
-          h += `<li class="${l.complete ? 'ok' : ''}"><a href="${l.level}.html#demo=${encodeURIComponent(l.id)}">${esc(l.title)}</a>${st}</li>`;
-        }
+        for (const l of g.lessons) h += li(l);
         h += '</ul></div>';
       }
     }
     $('#pgLessons').innerHTML = h;
     const name = $('#pgName').value.trim();
-    $('#printLine').textContent = `${name ? name + ' · ' : ''}${p.all.complete} of ${p.all.total} lessons complete · ${got.length} badges · ${new Date().toLocaleDateString()}`;
+    $('#printLine').textContent = `${name ? name + ' · ' : ''}${p.all.complete} of ${p.all.total} lessons complete · ${p.challengesSum.complete} challenges solved · ${got.length} badges · ${new Date().toLocaleDateString()}`;
   }
 
   // name for the printout
