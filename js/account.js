@@ -44,6 +44,7 @@ function accountErrorText(e) {
   if (/rate limit|too many|security purposes/i.test(m)) return 'Too many attempts. Wait a few minutes and try again.';
   if (/failed to fetch|networkerror|load failed|could not reach/i.test(m)) return 'No connection to the sign-in service. Check your internet connection.';
   if (/jwt|token.*(expired|invalid)|refresh token/i.test(m)) return 'Your sign-in has run out. Sign out, then sign in again.';
+  if (/could not find the (table|function)|schema cache/i.test(m)) return 'This part of PinSketch is not switched on yet.';
   if (/provider is not enabled/i.test(m)) return 'This sign-in method is not switched on yet.';
   if (/invalid.*email|unable to validate email/i.test(m)) return 'That email address does not look right.';
   return m || 'Something went wrong. Please try again.';
@@ -350,7 +351,7 @@ const Account = (() => {
             <label class="chk"><input type="radio" name="role" value="student" ${role === 'student' ? 'checked' : ''}> Student</label>
             <label class="chk"><input type="radio" name="role" value="teacher" ${role === 'teacher' ? 'checked' : ''}> Teacher</label></div>
           ${err}
-          <div class="btnrow"><button class="tbtn" type="submit">${I('check')}Save changes</button><button class="tbtn" type="button" data-act="signout">${I('log-out')}Sign out</button></div>
+          <div class="btnrow"><button class="tbtn" type="submit">${I('check')}Save changes</button><a class="tbtn" href="classes.html">${I('school')}${api.isTeacher() ? 'My classes' : 'Classes'}</a><button class="tbtn" type="button" data-act="signout">${I('log-out')}Sign out</button></div>
         </form>
         <p class="small muted">Signing out removes your progress from this browser. It stays in your account.</p>
         <details class="acct-danger"><summary class="small">Delete my account</summary>

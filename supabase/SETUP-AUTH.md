@@ -127,6 +127,13 @@ When PinSketch or DevSolAi gets a domain, sign up with a sender service (Resend,
 2. Open `supabase/phase3.sql` from this repository, copy all of it, paste it in, and press **Run**. It should say "Success. No rows returned".
 3. Optional: **Authentication** → **Sign In / Providers** → **Email**: set the minimum password length to 8 (the sign-up form already asks for 8).
 
-## F. Tell Claude when done
+## F. Switch on classes
+
+1. In Supabase open **SQL Editor** → **New query**.
+2. Open `supabase/phase3-classes.sql`, copy all of it, paste it in, and press **Run** ("Success. No rows returned").
+   It adds classes, join codes, assignments and hand-ins, and lets teachers see their own students (only theirs).
+3. Try it: sign in, open your account, choose **Teacher**, then open **Classes** in the top menu and press **New class**.
+
+## G. Tell Claude when done
 
 Reply with which parts are done (for example "A, B, C done, D later"). Do not send the client secret. Nothing else is needed from you: the site only uses the publishable key it already has.

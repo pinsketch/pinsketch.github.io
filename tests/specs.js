@@ -420,12 +420,61 @@ test('account: junk from the server is cleaned, errors are explained in plain wo
 });
 if (typeof __read === 'function') {
   test('account: every page with the account button loads account.js, after analytics.js', () => {
-    for (const f of ['index.html', 'beginner.html', 'advanced.html', 'tutorials.html', 'progress.html', 'privacy.html']) {
+    for (const f of ['index.html', 'beginner.html', 'advanced.html', 'tutorials.html', 'progress.html', 'privacy.html', 'classes.html']) {
       const h = __read(f), a = h.indexOf('js/analytics.js'), b = h.indexOf('js/account.js');
       assert(a > 0 && b > a, f + ': account.js must load after analytics.js');
       const app = h.indexOf('js/app.js'), pp = h.indexOf('js/progress-page.js');
       if (app > 0) assert(b < app, f + ': account.js must load before app.js');
       if (pp > 0) assert(b < pp, f + ': account.js must load before progress-page.js');
+    }
+  });
+}
+
+/* ============ classes: marking and results ============ */
+test('classes: codes are cleaned up the way students type them', () => {
+  assertEq(['k7m 3qp', ' K7-M3QP ', 'k7m3qpxx'].map(normalizeClassCode), ['K7M3QP', 'K7M3QP', 'K7M3QP']);
+});
+test('classes: an assignment is done when every goal of the lesson ticked', () => {
+  const n = LESSON_GOALS['b-simple'].length, all = [...Array(n).keys()];
+  assertEq(assignmentStatus({ 'b-simple': all }, 'b-simple', null, null).state, 'done');
+  assertEq(assignmentStatus({ 'b-simple': [0] }, 'b-simple', null, null), { state: 'partial', done: 1, total: n, handedIn: false, completedAt: null });
+  assertEq(assignmentStatus({}, 'b-simple', null, null).state, 'none');
+  assertEq(assignmentStatus({}, 'b-simple', { complete: true, has_circuit: true, completed_at: '2026-12-01T10:00:00Z' }, null).state, 'done');
+});
+test('classes: due dates give late and missing', () => {
+  const n = LESSON_GOALS['b-and'].length, all = [...Array(n).keys()];
+  const due = '2026-12-10T18:59:59Z', after = Date.parse('2026-12-11T00:00:00Z'), before = Date.parse('2026-12-09T00:00:00Z');
+  assertEq(assignmentStatus({ 'b-and': all }, 'b-and', { complete: true, completed_at: '2026-12-12T08:00:00Z' }, due, after).state, 'late');
+  assertEq(assignmentStatus({ 'b-and': all }, 'b-and', { complete: true, completed_at: '2026-12-09T08:00:00Z' }, due, after).state, 'done');
+  assertEq(assignmentStatus({ 'b-and': [0] }, 'b-and', null, due, after).state, 'missing');
+  assertEq(assignmentStatus({ 'b-and': [0] }, 'b-and', null, due, before).state, 'partial');
+  assertEq(assignmentStatus({ 'b-and': [0, 99, -1, 'x'] }, 'b-and', null, null).done, 1);
+});
+test('classes: the goal most of the class is stuck on', () => {
+  const stores = [{ 'b-series': [0] }, { 'b-series': [0, 1] }, { 'b-series': [0] }, {}, { 'b-series': [0, 1, 2, 3] }];
+  const s = stuckGoal(stores, 'b-series');
+  assertEq([s.index, s.count], [1, 2]);
+  assertEq(s.text, LESSON_GOALS['b-series'][1].text);
+  assertEq(stuckGoal([{}, {}], 'b-series'), null);
+});
+test('classes: CSV quotes commas and defuses formulas in student names', () => {
+  assertEq(toCsv([['Student', 'Lesson'], ['Khan, Ali', '=HYPERLINK("x")'], ['@cmd', 'Done "late"']]),
+    'Student,Lesson\r\n"Khan, Ali","\'=HYPERLINK(""x"")"\r\n\'@cmd,"Done ""late"""\r\n');
+});
+test('classes: a due date picked in the form round-trips', () => {
+  assertEq(dueToInput(dueFromInput('2026-12-18')), '2026-12-18');
+  assertEq([dueFromInput(''), dueFromInput('18/12/2026'), dueToInput(null)], [null, null, '']);
+});
+if (typeof __read === 'function') {
+  test('classes: pages load classes.js after account.js, and the SQL locks tables to signed-in users', () => {
+    for (const f of ['beginner.html', 'advanced.html', 'classes.html']) {
+      const h = __read(f), a = h.indexOf('js/account.js'), c = h.indexOf('js/classes.js');
+      assert(a > 0 && c > a, f + ': classes.js must load after account.js');
+    }
+    const sql = __read('supabase/phase3-classes.sql');
+    for (const t of ['classes', 'class_members', 'assignments', 'submissions']) {
+      assert(sql.includes(`alter table public.${t} enable row level security`), t + ': no RLS');
+      assert(new RegExp(`revoke all on [^;]*public\\.${t}\\b[^;]*from anon`).test(sql), t + ': anon not revoked');
     }
   });
 }
