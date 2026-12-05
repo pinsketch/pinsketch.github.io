@@ -17,7 +17,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - `js/goals.js`: lesson goals that tick themselves when the student gets a step right (`LESSON_GOALS`). Each goal has a `check` (reads the live circuit) and a `solve` (used by the tests to prove the goal can be reached).
 - `js/hints.js`: `diagnose()` turns what the solver detects (short circuits, burnt parts, chips without power, reversed LEDs, unconnected gate inputs) into plain-language hints shown on the canvas.
 - `js/share.js`: share links. The whole circuit is compressed into the link (`#c=...`), so no server is needed. Circuits from links and files are cleaned by `sanitizeCircuit()` before they load.
-- `js/challenges.js`: weekly "build it yourself" challenges (5 beginner, 2 advanced). They start with only labelled inputs and outputs; goals check what the circuit does with a truth-table check (`g.truth`), plus rule goals like "only NAND gates". `weeklyChallenge(level)` picks this week's one.
+- `js/challenges.js`: weekly "build it yourself" challenges (5 beginner, 6 advanced). They start with only labelled inputs and outputs; goals check what the circuit does with a truth-table check (`g.truth`), plus rule goals like "only NAND gates". `weeklyChallenge(level)` picks this week's one.
 - `js/progress.js`: progress and badges from the saved goals (`computeProgress`, `BADGES`, `earnedBadges`) and progress codes (`encodeProgress`/`decodeProgress`; loading merges, never removes). `js/progress-page.js` runs `progress.html`.
 - `js/theme.js`: light/dark theme. Loaded in `<head>` on every page; the visitor's choice is remembered, otherwise the device setting is used. Light colors are one block at the end of `css/style.css`.
 - `js/app.js`: editor UI (drag and drop, wiring, undo, panels, autosave to localStorage, share dialog, goal checklist, hint banner).
@@ -42,6 +42,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 ## Video tutorials
 - `tutorials.html` lists all 46 videos (17 beginner, 29 advanced). Each lesson's video also appears at the top of its Lesson panel.
 - The videos are in `videos/` (`<lesson-id>.mp4` plus a `.jpg` poster) and listed in `js/videos.js`.
+- **Urdu subtitles:** every video has `videos/<id>.ur.vtt`, shown with the **اردو** button next to each video (off by default, remembered). `js/subs.js` attaches them. Translations live in `tools/video-maker/subs/ur.json` (one line per narration step); `python tools/video-maker/make_subs.py` times them from each video's soundtrack and writes the .vtt files. Subtitles only load over http(s), not from a `file://` page.
 - `tools/video-maker/` regenerates them. You don't need to upload it to the web server.
 
 ## Tests

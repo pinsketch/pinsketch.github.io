@@ -1,0 +1,36 @@
+WEBVTT
+Kind: subtitles
+Language: ur
+
+00:00:00.180 --> 00:00:03.760 line:-3 position:42% size:70% align:center
+ایڈوانس سبق نمبر بیس: وائی فائی میسج بورڈ۔
+
+00:00:04.520 --> 00:00:06.941 line:-3 position:42% size:70% align:center
+I2C والے LCD کو ESP سے جوڑیں۔
+
+00:00:06.941 --> 00:00:12.700 line:-3 position:42% size:70% align:center
+SDA کو D2 سے، SCL کو D1 سے، اور ساتھ تین اعشاریہ تین وولٹ اور گراؤنڈ۔
+
+00:00:12.820 --> 00:00:15.680 line:-3 position:42% size:70% align:center
+ایک ویب فارم آپ کا متن send ایڈریس پر بھیجتا ہے۔
+
+00:00:15.680 --> 00:00:18.600 line:-3 position:42% size:70% align:center
+server.arg اسے پڑھتا ہے، اور LCD اسے لکھ دیتا ہے۔
+
+00:00:18.800 --> 00:00:19.676 line:-3 position:42% size:70% align:center
+اسے چلائیں۔
+
+00:00:19.676 --> 00:00:23.260 line:-3 position:42% size:70% align:center
+وائی فائی جڑتے ہی LCD پر IP ایڈریس آ جاتا ہے۔
+
+00:00:23.580 --> 00:00:27.124 line:-3 position:42% size:70% align:center
+وائی فائی ٹیب کھولیں، پیغام لکھیں اور سینڈ دبائیں۔
+
+00:00:27.124 --> 00:00:29.180 line:-3 position:42% size:70% align:center
+آپ کا پیغام LCD پر آ جاتا ہے!
+
+00:00:29.380 --> 00:00:30.690 line:-3 position:42% size:70% align:center
+اب آپ کی باری ہے۔
+
+00:00:30.690 --> 00:00:34.080 line:-3 position:42% size:70% align:center
+یہ سبق پِن اسکیچ میں کھولیں اور خود آزمائیں!

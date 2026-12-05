@@ -1,0 +1,39 @@
+WEBVTT
+Kind: subtitles
+Language: ur
+
+00:00:00.180 --> 00:00:02.860 line:-3 position:42% size:70% align:center
+سبق نمبر سات: NAND اور NOR گیٹ۔
+
+00:00:03.780 --> 00:00:06.850 line:-3 position:42% size:70% align:center
+NAND کا مطلب ہے NOT AND، اور NOR کا مطلب ہے NOT OR۔
+
+00:00:06.850 --> 00:00:09.860 line:-3 position:42% size:70% align:center
+ہر آؤٹ پٹ پر بنا چھوٹا دائرہ نتیجے کو الٹ دیتا ہے۔
+
+00:00:10.120 --> 00:00:13.320 line:-3 position:42% size:70% align:center
+دونوں ان پٹ کو دونوں گیٹس سے جوڑیں، اور دو لیمپ شامل کریں۔
+
+00:00:13.560 --> 00:00:17.700 line:-3 position:42% size:70% align:center
+جب دونوں ان پٹ صفر ہوں تو NAND ایک ہوتا ہے، اور NOR بھی ایک ہوتا ہے۔
+
+00:00:17.760 --> 00:00:18.604 line:-3 position:42% size:70% align:center
+A کو ایک کریں۔
+
+00:00:18.604 --> 00:00:21.680 line:-3 position:42% size:70% align:center
+NAND ایک ہی رہتا ہے، لیکن NOR گر کر صفر ہو جاتا ہے۔
+
+00:00:21.760 --> 00:00:22.880 line:-3 position:42% size:70% align:center
+B کو ایک کریں۔
+
+00:00:22.880 --> 00:00:25.280 line:-3 position:42% size:70% align:center
+اب آخرکار NAND صفر ہو جاتا ہے۔
+
+00:00:25.280 --> 00:00:27.120 line:-3 position:42% size:70% align:center
+یہ بالکل AND کا الٹ ہے۔
+
+00:00:27.200 --> 00:00:28.460 line:-3 position:42% size:70% align:center
+اب آپ کی باری ہے۔
+
+00:00:28.460 --> 00:00:31.720 line:-3 position:42% size:70% align:center
+یہ سبق پِن اسکیچ میں کھولیں اور خود آزمائیں!
