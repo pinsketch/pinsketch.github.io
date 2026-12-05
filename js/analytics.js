@@ -9,7 +9,7 @@
 
 const ANALYTICS = {
   url: 'https://auweozxcfzowxxxhmlbv.supabase.co',
-  key: '', // Supabase → Project Settings → API Keys → publishable (anon) key. Safe to publish: the table only accepts inserts.
+  key: 'sb_publishable_A-ZleVFQ_pal3oqHc032qQ_aO9UlOSj', // Supabase → Project Settings → API Keys → publishable (anon) key. Safe to publish: the table only accepts inserts.
 };
 
 const track = (() => {
