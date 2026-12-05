@@ -7,7 +7,9 @@ Browser breadboard simulator for teaching electronics (beginner + advanced labs,
 - Run the tests after any engine, part or lesson change: open `tests/index.html` in a browser, or `node tests/run-node.js`. GitHub Actions runs them on every push. Add a test in `tests/specs.js` for new parts/lessons (`Sim.demo(id)`, `find`, `set`, `press`, `dip`, `advance(ms)`, `lit`).
 - `app.js` calls `track(...)` from `js/analytics.js`, so every page that loads `app.js` (including `tools/video-maker/tutor.html`) must load `analytics.js` first.
 - `share.js`, `goals.js` and `hints.js` load before `app.js` on `beginner.html` and `advanced.html`. `app.js` checks they exist, so the video maker (`tutor.html`) leaves out `share.js` and `goals.js` to keep recordings free of the share button and goal checklist.
-- New lesson: add goals in `js/goals.js` (`LESSON_GOALS`) with a `check` and a `solve`; the tests prove each goal is reachable and not already done at the start. A new solver warning should become a hint in `js/hints.js`, with a test.
+- New lesson: add goals in `js/goals.js` (`LESSON_GOALS`) with a `check` and a `solve`; the tests prove each goal is reachable and not already done at the start (a test fails if a lesson has no goals). Arduino goals use an async `solve` with `await s.boot()` / `await s.wait(ms)`.
+- MCU timers go through `app.clock` (`this.T` in `mcu.js`); never call `setTimeout`/`performance.now` directly in the MCU class, or the tests' simulated clock breaks.
+- Theme: new UI colors need a `[data-theme="light"]` override at the end of `css/style.css`. Check both themes with headless Chrome (`--blink-settings=preferredColorScheme=1` forces light). A new solver warning should become a hint in `js/hints.js`, with a test.
 - Anything loaded from a link or a file goes through `sanitizeCircuit()`. Part `draw()` functions interpolate some props without `esc()`; that is only safe because sanitize forces each prop to the type of its default.
 - Never put the Supabase account password in code. The site only needs the publishable (anon) key.
 
@@ -19,10 +21,12 @@ Phase 0 follow-ups (all done):
 - License: all rights reserved (LICENSE file). Don't add open-source license headers.
 
 **Phase 1 — sharing and "did I get it right?": built (Dec 2026), branch `phase1/share-goals-hints`**
-1. Share links (`js/share.js`): LZW-compressed circuit in `#c=`, no backend; largest lesson link ≈ 2.4k chars. Code from links/files asks before the first run. Still open: run MCU code in a Web Worker / sandboxed iframe (`mcu.js` uses `new AsyncFn` in the page).
-2. Lesson goals (`js/goals.js`): all 19 beginner lessons plus a-bb, a-and, a-half, u-blink. Still open: goals for the other advanced lessons (Arduino goals need a running board, so they can't be proven in the Node tests yet).
-3. Hints (`js/hints.js`): shorts (names the parts), burnt parts (rating vs supply), chips without power (which pin), reversed LED/buzzer/capacitor, unconnected beginner-gate inputs, Arduino runtime warnings. Not yet: floating inputs on 74HC chips.
-4. "Start here": lesson 1 shows a Start-here checklist; landing page button renamed. Still open: **test on a real phone** (only checked in a simulated browser).
+1. Share links (`js/share.js`): LZW-compressed circuit in `#c=`, no backend; largest lesson link ≈ 2.4k chars. Code from links/files asks before the first run. Still open: run MCU code in a Web Worker / sandboxed iframe (`mcu.js` uses `new AsyncFn` in the page). Deferred on purpose: `digitalRead`/`analogRead`/LCD/Serial/web server all call the solver synchronously, so isolation means a message-based rewrite of the MCU API; do it as its own task with browser tests.
+2. Lesson goals (`js/goals.js`): all 49 lessons, each proven reachable by the tests (Arduino ones on a simulated clock).
+3. Hints (`js/hints.js`): shorts (names the parts), burnt parts (rating vs supply), chips without power (which pin), reversed LED/buzzer/capacitor, unconnected beginner-gate inputs, Arduino runtime warnings. Also 74HC gate chips with a used gate and an open input.
+4. "Start here": lesson 1 shows a Start-here checklist; landing page button renamed. Phone layout checked in headless Chrome at 390 px (drawer ✕ / tap-outside close, top bar fits); still worth a real-phone check.
+
+**Also done (Dec 2026):** light theme (`js/theme.js`, ☀️/🌙 button on every page).
 
 **Phase 2 — learning product**: progress and badges in localStorage, weekly challenges, practicals matched to local syllabi (DAE/FSc/BS digital logic labs), Urdu subtitles, short clips from the video maker.
 

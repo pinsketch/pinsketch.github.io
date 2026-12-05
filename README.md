@@ -16,6 +16,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - `js/goals.js`: lesson goals that tick themselves when the student gets a step right (`LESSON_GOALS`). Each goal has a `check` (reads the live circuit) and a `solve` (used by the tests to prove the goal can be reached).
 - `js/hints.js`: `diagnose()` turns what the solver detects (short circuits, burnt parts, chips without power, reversed LEDs, unconnected gate inputs) into plain-language hints shown on the canvas.
 - `js/share.js`: share links. The whole circuit is compressed into the link (`#c=...`), so no server is needed. Circuits from links and files are cleaned by `sanitizeCircuit()` before they load.
+- `js/theme.js`: light/dark theme. Loaded in `<head>` on every page; the visitor's choice is remembered, otherwise the device setting is used. Light colors are one block at the end of `css/style.css`.
 - `js/app.js`: editor UI (drag and drop, wiring, undo, panels, autosave to localStorage, share dialog, goal checklist, hint banner).
 - `css/style.css`: all styles.
 
@@ -42,7 +43,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 
 ## Tests
 - Open `tests/index.html` in a browser (double-click works). It runs the real circuit engine on every part and every lesson: each lesson must build without warnings and survive save → open; key lessons are checked against real behaviour (truth tables, every 4-bit sum on the 74HC283, the SR latch, 555 timing, Arduino translation).
-- `node tests/run-node.js` runs the same tests in Node. Besides behaviour, the tests check that every share link round-trips, every lesson goal can be reached in order, and no lesson shows a hint when untouched. GitHub runs them on every push (`.github/workflows/tests.yml`).
+- `node tests/run-node.js` runs the same tests in Node. Arduino/ESP8266 lessons run their real code on a simulated clock (`sim.boot()`, `await sim.wait(ms)`, `sim.type(text)`, `await sim.http(path)`), so seconds of `delay()` take milliseconds. Besides behaviour, the tests check that every share link round-trips, every lesson goal can be reached in order, and no lesson shows a hint when untouched. GitHub runs them on every push (`.github/workflows/tests.yml`).
 - Add a test in `tests/specs.js`. `Sim.demo(id)` builds a lesson; `find`, `set`, `press`, `dip`, `advance(ms)` and `lit` drive it.
 
 ## Analytics

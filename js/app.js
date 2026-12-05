@@ -95,6 +95,7 @@ class App {
       </nav>
       <div class="grow"></div>
       <span id="simStatus" class="simstatus">● Live simulation</span>
+      <button class="tbtn themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light">☀️</span><span class="th-dark">🌙</span></button>
       <a class="tbtn tlink" href="tutorials.html">🎬 Tutorials</a>
       <button class="tbtn" id="btnHelp">❔ Help</button>
     </header>
