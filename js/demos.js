@@ -1503,6 +1503,7 @@ void loop() {
 function buildDemo(d) { const b = builder(); d.build(b); return b.circ; }
 // the section a lesson belongs to (Demos list and progress page)
 function lessonGroup(d) {
+  if (d.challenge) return 'Challenges';
   if (d.level === 'beginner') return /^b-(simple|series|bell)$/.test(d.id) ? 'Electricity basics' : 'Logic gates & displays';
   return d.id.startsWith('u-') ? 'Arduino UNO' : d.id.startsWith('e-') ? 'ESP8266 (Wi-Fi)' : 'Breadboard & logic ICs';
 }

@@ -40,6 +40,46 @@ class GoalCtx {
   lcd() { const c = this.one('lcd_i2c'); return c && c.st.buf ? c.st.buf.map(l => l.trimEnd()) : ['', '']; }
   running(type) { return this.parts(type).some(c => c.st.running); }
   pressed() { return this.circ.comps.some(c => c.st.pressed); }
+
+  /* ---- "build it yourself" checks (challenges) ---- */
+  // an input to flip: a labelled logic input / switch / button, or { dip: 0, sw: 1 } for a DIP switch
+  inputHandle(l) {
+    if (l && typeof l === 'object') {
+      const d = this.parts('dip4')[l.dip || 0]; if (!d) return null;
+      return { get: () => !!d.props.sw[l.sw], set: v => { d.props.sw[l.sw] = !!v; } };
+    }
+    const c = this.circ.comps.find(k => PARTS[k.type].input && k.props.label === l); if (!c) return null;
+    const io = PARTS[c.type].input;
+    return { get: () => io.get(c), set: v => io.set(c, v) };
+  }
+  outputPart(l) { return this.circ.comps.find(c => ['probe', 'led', 'bulb', 'buzzer', 'motor'].includes(c.type) && c.props.label === l) || null; }
+  // set some inputs, look at the circuit, then put everything back exactly as the student left it
+  withInputs(map, look) {
+    const hs = Object.keys(map).map(l => [this.inputHandle(l), map[l]]);
+    if (hs.some(([h]) => !h)) return false;
+    const saved = hs.map(([h]) => h.get());
+    try { hs.forEach(([h, v]) => h.set(v)); this.S.run(); return look(); }
+    finally { hs.forEach(([h], k) => h.set(saved[k])); this.S.run(); }
+  }
+  // true when the outputs follow fn for EVERY combination of the inputs (fn returns 0/1 per output)
+  truth(ins, outs, fn) {
+    const I = ins.map(l => this.inputHandle(l)), O = outs.map(l => this.outputPart(l));
+    if (I.some(h => !h) || O.some(c => !c)) return false;
+    const saved = I.map(h => h.get());
+    try {
+      for (let m = 0; m < (1 << I.length); m++) {
+        const bits = I.map((h, k) => (m >> (I.length - 1 - k)) & 1);
+        I.forEach((h, k) => h.set(bits[k]));
+        this.S.run();
+        const want = [].concat(fn(...bits)).map(v => (v ? 1 : 0));
+        if (O.some((c, k) => (this.isLit(c) ? 1 : 0) !== want[k])) return false;
+      }
+      return true;
+    } finally { I.forEach((h, k) => h.set(saved[k])); this.S.run(); }
+  }
+  gates() { return this.circ.comps.filter(c => PARTS[c.type].cat === 'Logic Gates'); }
+  onlyGates(types) { const g = this.gates(); return g.length > 0 && g.every(c => types.includes(c.type)); }
+  connected(a, pa, b, pb) { const r = this.S.root(a, pa); return r !== null && r === this.S.root(b, pb); }
 }
 
 // shared goal shapes

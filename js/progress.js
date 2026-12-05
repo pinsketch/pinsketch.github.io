@@ -15,7 +15,8 @@ function lessonStatus(store, d) {
   return { id: d.id, title: d.title, level: d.level, group: lessonGroup(d), goals: n, done: k, complete: n > 0 && k === n, started: k > 0 };
 }
 function computeProgress(store) {
-  const lessons = DEMOS.map(d => lessonStatus(store, d));
+  const lessons = DEMOS.filter(d => !d.challenge).map(d => lessonStatus(store, d));
+  const challenges = DEMOS.filter(d => d.challenge).map(d => lessonStatus(store, d));
   const sum = list => ({ total: list.length, complete: list.filter(l => l.complete).length, started: list.filter(l => l.started && !l.complete).length });
   const groups = [];
   for (const l of lessons) {
@@ -25,7 +26,7 @@ function computeProgress(store) {
   }
   groups.forEach(g => Object.assign(g, sum(g.lessons)));
   return {
-    lessons, groups, all: sum(lessons),
+    lessons, groups, all: sum(lessons), challenges, challengesSum: sum(challenges),
     beginner: sum(lessons.filter(l => l.level === 'beginner')), advanced: sum(lessons.filter(l => l.level === 'advanced')),
     goalsDone: lessons.reduce((s, l) => s + l.done, 0), goalsTotal: lessons.reduce((s, l) => s + l.goals, 0),
   };
@@ -47,16 +48,18 @@ const BADGES = [
   { id: 'iot', icon: '📶', name: 'IoT explorer', how: 'Finish all ESP8266 (Wi-Fi) lessons', group: 'ESP8266 (Wi-Fi)' },
   { id: 'advanced', icon: '🔴', name: 'Advanced graduate', how: 'Finish every Advanced lesson', level: 'advanced' },
   { id: 'all', icon: '🏆', name: 'PinSketch master', how: 'Finish all 49 lessons', every: true },
+  { id: 'challenger', icon: '⭐', name: 'Challenger', how: 'Solve 3 challenges', challenges: 3 },
 ];
 function earnedBadges(p) {
-  const done = new Set(p.lessons.filter(l => l.complete).map(l => l.id));
+  const done = new Set(p.lessons.concat(p.challenges).filter(l => l.complete).map(l => l.id));
   const allOf = list => list.length > 0 && list.every(l => l.complete);
   return BADGES.filter(b =>
     b.ids ? b.ids.every(id => done.has(id))
       : b.any ? b.any.some(id => done.has(id))
         : b.group ? allOf(p.lessons.filter(l => l.group === b.group))
           : b.level ? allOf(p.lessons.filter(l => l.level === b.level))
-            : b.every ? allOf(p.lessons) : false).map(b => b.id);
+            : b.every ? allOf(p.lessons)
+              : b.challenges ? p.challenges.filter(l => l.complete).length >= b.challenges : false).map(b => b.id);
 }
 
 /* ---------- moving progress between devices ---------- */

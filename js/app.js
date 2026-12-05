@@ -261,8 +261,10 @@ class App {
   }
 
   buildDemoList() {
-    const list = DEMOS.filter(d => d.level === this.level);
-    const groupOf = lessonGroup, store = this.goalStore();
+    const mine = DEMOS.filter(d => d.level === this.level);
+    const list = [...mine.filter(d => d.challenge), ...mine.filter(d => !d.challenge)]; // challenges on top
+    const week = typeof weeklyChallenge === 'function' ? weeklyChallenge(this.level) : null;
+    const groupOf = d => d.challenge ? '⭐ Challenges' : lessonGroup(d), store = this.goalStore();
     let h = '', last = '';
     for (const d of list) {
       const g = groupOf(d);
@@ -270,7 +272,8 @@ class App {
       const hasVid = typeof VIDEOS !== 'undefined' && VIDEOS.some(x => x.id === d.id);
       const st = typeof lessonStatus === 'function' ? lessonStatus(store, d) : null;
       const mark = !st ? '' : st.complete ? '<i class="dstat ok" title="Lesson complete">✓</i>' : st.started ? `<i class="dstat part" title="Goals done">${st.done}/${st.goals}</i>` : '';
-      h += `<button class="demo${st && st.complete ? ' done' : ''}${d.id === this.demoId ? ' active' : ''}" data-demo="${d.id}"><b>${esc(d.title)}${hasVid ? ' <i class="vbadge" title="Has a video tutorial">🎬</i>' : ''}${mark}</b><span>${esc(d.desc)}</span></button>`;
+      const wk = week && d.id === week.id ? '<i class="dweek">This week</i>' : '';
+      h += `<button class="demo${d.challenge ? ' chal' : ''}${st && st.complete ? ' done' : ''}${d.id === this.demoId ? ' active' : ''}" data-demo="${d.id}"><b>${wk}${esc(d.challenge ? d.title.replace(/^Challenge: /, '') : d.title)}${hasVid ? ' <i class="vbadge" title="Has a video tutorial">🎬</i>' : ''}${mark}</b><span>${esc(d.desc)}</span></button>`;
     }
     h += `<div class="dgroup">Your own</div><button class="demo" data-demo="__blank"><b>✚ Blank canvas</b><span>${this.adv ? 'Start with an empty breadboard' : 'Start from scratch'}</span></button>`;
     $('#demoList').innerHTML = h;
@@ -719,7 +722,8 @@ class App {
     if (G.complete) {
       const after = hasBadges ? earnedBadges(computeProgress(this.goalStore())) : [];
       const newBadges = hasBadges ? BADGES.filter(b => after.includes(b.id) && !before.includes(b.id)) : [];
-      this.toast(newBadges.length ? `🎉 Lesson complete! 🏅 New badge: ${newBadges.map(b => b.icon + ' ' + b.name).join(', ')}` : '🎉 Lesson complete! Pick the next one in 🎓 Demos.');
+      const chal = (DEMOS.find(d => d.id === G.id) || {}).challenge, head = chal ? '🏆 Challenge solved!' : '🎉 Lesson complete!';
+      this.toast(newBadges.length ? `${head} 🏅 New badge: ${newBadges.map(b => b.icon + ' ' + b.name).join(', ')}` : chal ? head + ' Try another one in 🎓 Demos.' : head + ' Pick the next one in 🎓 Demos.');
       track('lesson_complete', { lesson: G.id });
       for (const b of newBadges) track('badge_earned', { badge: b.id });
     } else {
@@ -735,7 +739,8 @@ class App {
     const first = G.id === DEMOS[0].id && k === 0;
     box.style.display = 'block';
     box.classList.toggle('done', G.complete);
-    box.innerHTML = `<div class="goals-h"><b>${G.complete ? '🎉 Lesson complete' : first ? '👋 Start here' : '🎯 Your goals'}</b><span>${k} / ${n}</span></div>
+    const chal = (DEMOS.find(d => d.id === G.id) || {}).challenge;
+    box.innerHTML = `<div class="goals-h"><b>${G.complete ? (chal ? '🏆 Challenge solved' : '🎉 Lesson complete') : first ? '👋 Start here' : chal ? '⭐ Challenge goals' : '🎯 Your goals'}</b><span>${k} / ${n}</span></div>
       ${first ? '<p class="small">New to PinSketch? Do these steps on the circuit. Each one ticks itself when you get it right.</p>' : ''}
       <ol>${G.goals.map((g, i) => `<li class="${G.done.has(i) ? 'ok' : i === cur ? 'cur' : ''}"><span class="gk">${G.done.has(i) ? '✓' : i + 1}</span><span>${esc(g.text)}</span></li>`).join('')}</ol>
       <div class="goals-f">${G.complete && typeof computeProgress === 'function' ? '<a class="linkbtn" href="progress.html">🏅 See your progress and badges</a>' : ''}${k ? '<button class="linkbtn" id="goalReset">↺ Start the goals again</button>' : ''}</div>`;

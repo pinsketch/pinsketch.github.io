@@ -299,7 +299,8 @@ test('hints: 74HC chip with a used gate and an open input names the pin', () => 
 const allDone = ids => Object.fromEntries(ids.map(id => [id, LESSON_GOALS[id].map((g, i) => i)]));
 test('progress: empty store means nothing done and no badges', () => {
   const p = computeProgress({});
-  assertEq([p.all.total, p.all.complete, p.goalsDone], [DEMOS.length, 0, 0]);
+  assertEq([p.all.total, p.all.complete, p.goalsDone], [DEMOS.filter(d => !d.challenge).length, 0, 0]);
+  assertEq(p.all.total, 49, 'challenges must not count as lessons');
   assertEq(earnedBadges(p), []);
 });
 test('progress: a finished lesson counts, a half-done one is "started"', () => {
@@ -329,4 +330,33 @@ test('progress: code round-trips and loading merges instead of replacing', () =>
 test('progress: junk in a code or in storage is ignored', () => {
   assertEq(cleanStore({ 'b-simple': [0, 1, 7, -1, 'x', 1.5, 1], 'nope': [0], '__proto__': [0], 'b-and': 'all' }), { 'b-simple': [0, 1] });
   for (const bad of ['', '1.', '2.abc', '1.!!']) { let msg = ''; try { decodeProgress(bad); } catch (e) { msg = e.message; } assert(msg, 'should reject ' + bad); }
+});
+
+/* ============ challenges ============ */
+test('challenges: one per level each week, rotating, and every one comes round', () => {
+  for (const level of ['beginner', 'advanced']) {
+    const list = DEMOS.filter(d => d.challenge && d.level === level), seen = new Set();
+    assert(list.length >= 2, level + ' needs challenges');
+    for (let w = -3; w < list.length * 2; w++) seen.add(weeklyChallenge(level, CHALLENGE_EPOCH + w * 7 * 864e5 + 3600e3).id);
+    assertEq(seen.size, list.length, level + ' rotation');
+    assert(weeklyChallenge(level, CHALLENGE_EPOCH).id !== weeklyChallenge(level, CHALLENGE_EPOCH + 7 * 864e5).id, 'changes every week');
+  }
+});
+test('challenges: the truth check leaves the student\'s switches as they were', () => {
+  const sim = Sim.demo('c-xor-nand'), g = new GoalCtx(sim.circ, sim.S);
+  sim.set(sim.find('logicin', 'A'), 1);
+  g.truth(['A', 'B'], ['Y'], (a, b) => a !== b);
+  assertEq([sim.find('logicin', 'A').props.on, sim.find('logicin', 'B').props.on], [true, false]);
+});
+test('challenges: an XOR gate does not pass the NAND-only rule', () => {
+  const sim = Sim.demo('c-xor-nand'), tr = new GoalTracker('c-xor-nand');
+  const x = sim.circ.addComp('g_xor', 12, 2);
+  sim.circ.addWire([[4, 2], pinWorld(x, pinByName(x, 'A'))]); sim.circ.addWire([[4, 7], pinWorld(x, pinByName(x, 'B'))]);
+  sim.circ.addWire([pinWorld(x, pinByName(x, 'Y')), [34, 5]]); sim.run();
+  assertEq(tr.evaluate(sim.circ, sim.S), [0], 'XOR works, so goal 1 ticks, but not the NAND-only goals');
+});
+test('challenges: a series answer lights the bulbs but is not bright enough', () => {
+  const sim = Sim.demo('c-parallel'), tr = new GoalTracker('c-parallel');
+  LESSON_GOALS['c-parallel'][0].solve(sim);
+  assertEq(tr.evaluate(sim.circ, sim.S), [0]);
 });

@@ -17,6 +17,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - `js/goals.js`: lesson goals that tick themselves when the student gets a step right (`LESSON_GOALS`). Each goal has a `check` (reads the live circuit) and a `solve` (used by the tests to prove the goal can be reached).
 - `js/hints.js`: `diagnose()` turns what the solver detects (short circuits, burnt parts, chips without power, reversed LEDs, unconnected gate inputs) into plain-language hints shown on the canvas.
 - `js/share.js`: share links. The whole circuit is compressed into the link (`#c=...`), so no server is needed. Circuits from links and files are cleaned by `sanitizeCircuit()` before they load.
+- `js/challenges.js`: weekly "build it yourself" challenges (5 beginner, 2 advanced). They start with only labelled inputs and outputs; goals check what the circuit does with a truth-table check (`g.truth`), plus rule goals like "only NAND gates". `weeklyChallenge(level)` picks this week's one.
 - `js/progress.js`: progress and badges from the saved goals (`computeProgress`, `BADGES`, `earnedBadges`) and progress codes (`encodeProgress`/`decodeProgress`; loading merges, never removes). `js/progress-page.js` runs `progress.html`.
 - `js/theme.js`: light/dark theme. Loaded in `<head>` on every page; the visitor's choice is remembered, otherwise the device setting is used. Light colors are one block at the end of `css/style.css`.
 - `js/app.js`: editor UI (drag and drop, wiring, undo, panels, autosave to localStorage, share dialog, goal checklist, hint banner).
