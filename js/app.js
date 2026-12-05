@@ -128,8 +128,9 @@ class App {
       <input type="file" id="fileIn" accept=".json,application/json" hidden>
     </div>
     <div class="main">
+      <div class="drawershade" id="drawerShade"></div>
       <aside class="left" id="leftPane">
-        <div class="tabs"><button data-ltab="parts" class="active">🧩 Parts</button><button data-ltab="demos">🎓 Demos</button></div>
+        <div class="tabs"><button data-ltab="parts" class="active">🧩 Parts</button><button data-ltab="demos">🎓 Demos</button><button class="drawer-x mobile-only" data-drawer-close aria-label="Close panel" title="Close">✕</button></div>
         <div class="lpane active" data-lpane="parts">
           <input class="search" id="partSearch" placeholder="Search parts…">
           <div id="palette"></div>
@@ -163,6 +164,7 @@ class App {
           <button data-rtab="props">⚙ Properties</button>
           ${adv ? '<button data-rtab="code">💻 Code</button><button data-rtab="serial">📟 Serial<span class="badge" id="serBadge"></span></button><button data-rtab="wifi">📶 Wi-Fi</button>' : ''}
           <button data-rtab="truth">🔢 Truth table</button>
+          <button class="drawer-x mobile-only" data-drawer-close aria-label="Close panel" title="Close">✕</button>
         </div>
         <div class="rpane active" data-rpane="lesson"><div id="goals" class="goals"></div><div id="lesson" class="lesson"></div></div>
         <div class="rpane" data-rpane="props"><div id="props"></div></div>
@@ -305,8 +307,10 @@ class App {
     this.setEdit(this.edit, true);
     $('#helpClose').addEventListener('click', () => $('#help').classList.remove('open'));
     $('#help').addEventListener('click', e => { if (e.target.id === 'help') $('#help').classList.remove('open'); });
-    $('#btnLeft').addEventListener('click', () => { $('#leftPane').classList.toggle('open'); $('#rightPane').classList.remove('open'); });
-    $('#btnRight').addEventListener('click', () => { $('#rightPane').classList.toggle('open'); $('#leftPane').classList.remove('open'); });
+    $('#btnLeft').addEventListener('click', () => this.drawer(this.openDrawer === 'left' ? null : 'left'));
+    $('#btnRight').addEventListener('click', () => this.drawer(this.openDrawer === 'right' ? null : 'right'));
+    $('#drawerShade').addEventListener('click', () => this.drawer(null));
+    $$('[data-drawer-close]').forEach(b => b.addEventListener('click', () => this.drawer(null)));
     $('#fileIn').addEventListener('change', e => this.importFile(e));
 
     // share dialog
@@ -324,7 +328,7 @@ class App {
       if (c) { this.select({ comp: c }); this.rightTab('props'); }
     });
     // goals: the chip on the canvas opens the lesson panel (on phones it is hidden)
-    $('#goalChip').addEventListener('click', () => { this.rightTab('lesson'); $('#rightPane').classList.add('open'); $('#leftPane').classList.remove('open'); });
+    $('#goalChip').addEventListener('click', () => { this.rightTab('lesson'); this.drawer('right'); });
     $('#goals').addEventListener('click', e => { if (e.target.closest('#goalReset')) this.resetGoals(); });
     $('#notice').addEventListener('click', e => { if (e.target.closest('[data-ok]')) $('#notice').classList.remove('show'); });
 
@@ -382,6 +386,15 @@ class App {
     }
   }
 
+  // phones: the side panels slide over the canvas; only one is open at a time
+  drawer(side) {
+    this.openDrawer = side || null;
+    $('#leftPane').classList.toggle('open', side === 'left');
+    $('#rightPane').classList.toggle('open', side === 'right');
+    $('#drawerShade').classList.toggle('show', !!side);
+    $('#btnLeft').innerHTML = side === 'left' ? '✕ Close' : '☰ Parts';
+    $('#btnRight').innerHTML = side === 'right' ? '✕ Close' : 'ℹ Panel';
+  }
   leftTab(t) {
     $$('[data-ltab]').forEach(b => b.classList.toggle('active', b.dataset.ltab === t));
     $$('[data-lpane]').forEach(p => p.classList.toggle('active', p.dataset.lpane === t));
@@ -965,7 +978,7 @@ class App {
     if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); this.deleteSel(); }
     else if (k === 'e' || k === 'E') this.setEdit(!this.edit);
     else if (k === 'r' || k === 'R') this.rotateSel();
-    else if (k === 'Escape') { if (this.drag && this.drag.type === 'wire') this.cancelWire(); else this.select(null); $('#help').classList.remove('open'); $('#shareBox').classList.remove('open'); }
+    else if (k === 'Escape') { if (this.drag && this.drag.type === 'wire') this.cancelWire(); else this.select(null); $('#help').classList.remove('open'); $('#shareBox').classList.remove('open'); this.drawer(null); }
     else if (k === '+' || k === '=') this.zoomAt(1.2);
     else if (k === '-') this.zoomAt(0.83);
     else if (k === 'f' || k === 'F') this.fit();
@@ -990,7 +1003,7 @@ class App {
     const p = { x: (r.width / 2 - this.view.x) / this.view.s, y: (r.height / 2 - this.view.y) / this.view.s };
     const off = (this.circ.comps.length % 5) * 2;
     this.addPart(type, Math.round(p.x / G) + off, Math.round(p.y / G) + off);
-    $('#leftPane').classList.remove('open');
+    this.drawer(null);
   }
   select(s) {
     const prev = this.sel;
@@ -1079,7 +1092,7 @@ class App {
     requestAnimationFrame(() => this.fit());
     $$('.demo').forEach(b => b.classList.toggle('active', b.dataset.demo === id));
     this.rightTab('lesson');
-    $('#leftPane').classList.remove('open');
+    this.drawer(null);
     if (this.adv) {
       $('#serial').innerHTML = '';
       this.refreshBoardSel();
