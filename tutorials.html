@@ -5,38 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PinSketch · Video Tutorials</title>
 <meta name="description" content="Short narrated video tutorials: breadboards, logic gates, ICs, adders, LCDs, counters, Arduino and ESP8266 in PinSketch.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 <script src="js/theme.js"></script>
+<script src="js/icons.js"></script>
 </head>
 <body class="landing">
-  <nav class="lp-nav">
-    <a class="brand" href="index.html"><span class="logo">⚡</span><span>Pin<b>Sketch</b></span></a>
-    <div class="grow"></div>
-    <a class="lnk" href="tutorials.html">🎬 Tutorials</a>
-    <a class="lnk" href="progress.html">🏅 Progress</a>
-    <a class="lnk" href="beginner.html">Beginner</a>
-    <a class="lnk" href="advanced.html">Advanced</a>
-    <button class="tbtn themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light">☀️</span><span class="th-dark">🌙</span></button>
-  </nav>
+  <header class="site-head noprint">
+    <nav class="lp-nav">
+      <a class="brand" href="index.html"><svg class="i logo" aria-hidden="true"><use href="#i-logo"/></svg><span>PinSketch</span></a>
+      <a class="lnk" href="beginner.html">Beginner lab</a>
+      <a class="lnk" href="advanced.html">Advanced lab</a>
+      <a class="lnk active" href="tutorials.html">Tutorials</a>
+      <a class="lnk" href="progress.html">Progress</a>
+      <div class="grow"></div>
+      <button class="tbtn icon themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light"><svg class="i"><use href="#i-sun"/></svg></span><span class="th-dark"><svg class="i"><use href="#i-moon"/></svg></span></button>
+    </nav>
+  </header>
 
   <main class="tut-wrap">
-    <h1>🎬 Video tutorials</h1>
+    <h1>Video tutorials</h1>
     <p class="lead"><b id="vcount"></b> short narrated lessons, under a minute each. Watch how a circuit is built step by step, then press <b>Open in simulator</b> to try it yourself.</p>
-    <section class="tut-sec"><h2><span class="lcard beg" style="padding:0;border:0;background:none"><span class="tag">Beginner</span></span> Electricity &amp; logic basics</h2><div class="tut-grid" id="gridBeginner"></div></section>
-    <section class="tut-sec"><h2><span class="lcard adv" style="padding:0;border:0;background:none"><span class="tag">Advanced</span></span> Breadboard &amp; logic ICs</h2><div class="tut-grid" id="gridIC"></div></section>
-    <section class="tut-sec"><h2><span class="lcard adv" style="padding:0;border:0;background:none"><span class="tag">Advanced</span></span> Arduino UNO</h2><div class="tut-grid" id="gridUno"></div></section>
-    <section class="tut-sec"><h2><span class="lcard adv" style="padding:0;border:0;background:none"><span class="tag">Advanced</span></span> ESP8266 Wi-Fi</h2><div class="tut-grid" id="gridEsp"></div></section>
+    <section class="tut-sec"><h2><span class="tag">Beginner</span>Electricity &amp; logic basics</h2><div class="tut-grid" id="gridBeginner"></div></section>
+    <section class="tut-sec"><h2><span class="tag">Advanced</span>Breadboard &amp; logic ICs</h2><div class="tut-grid" id="gridIC"></div></section>
+    <section class="tut-sec"><h2><span class="tag">Advanced</span>Arduino UNO</h2><div class="tut-grid" id="gridUno"></div></section>
+    <section class="tut-sec"><h2><span class="tag">Advanced</span>ESP8266 Wi-Fi</h2><div class="tut-grid" id="gridEsp"></div></section>
   </main>
 
   <div class="vmodal" id="vmodal">
     <div class="vmodal-box">
-      <div class="vtitle"><span id="vtitle"></span><span class="grow"></span><span id="vsubs"></span><a class="btn orange" id="vopen" href="#" style="padding:7px 14px;font-size:14px">Open in simulator →</a><button class="tbtn" id="vclose">✕ Close</button></div>
+      <div class="vtitle"><span id="vtitle"></span><span class="grow"></span><span id="vsubs"></span><a class="tbtn run" id="vopen" href="#">Open in simulator</a><button class="tbtn" id="vclose"><svg class="i"><use href="#i-x"/></svg>Close</button></div>
       <video id="vplayer" controls playsinline></video>
     </div>
   </div>
 
-  <footer class="lp-foot">PinSketch · runs entirely in your browser · works offline<br>© 2026 DevSolAi. All rights reserved.</footer>
+  <footer class="lp-foot noprint"><div class="wrap">
+    <span>© 2026 DevSolAi. All rights reserved.</span>
+    <span>Runs entirely in your browser · works offline · <a href="THIRD-PARTY-NOTICES.md">Third-party notices</a></span>
+  </div></footer>
 
 <script src="js/videos.js"></script>
 <script src="js/subs.js"></script>
@@ -53,7 +59,7 @@
         return '<article class="tcard">' +
           '<button class="tthumb" data-v="' + v.id + '" style="background-image:url(videos/' + v.id + '.jpg)" aria-label="Play ' + esc(v.title) + '"><span class="tdur">' + esc(v.dur) + '</span></button>' +
           '<div class="tbody"><span class="tnum">Lesson ' + v.num + '</span><h3>' + esc(v.title) + '</h3><p>' + esc(v.desc) + '</p>' +
-          '<div class="tact"><button class="tbtn run" data-v="' + v.id + '">▶ Play</button><a class="tbtn" href="' + simLink(v) + '">Open in simulator →</a></div></div></article>';
+          '<div class="tact"><button class="tbtn run" data-v="' + v.id + '">' + icon('play') + 'Play</button><a class="tbtn" href="' + simLink(v) + '">Open in simulator</a></div></div></article>';
       }).join('');
     });
     document.getElementById('vcount').textContent = VIDEOS.length;

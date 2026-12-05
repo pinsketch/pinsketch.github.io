@@ -11,23 +11,23 @@
   function render() {
     const p = computeProgress(store()), got = earnedBadges(p);
     const stat = (label, a, b, cls) => `<div class="pg-stat ${cls || ''}"><div class="pg-num">${a}<span>/${b}</span></div><div class="pg-lbl">${label}</div><div class="pg-bar"><i style="width:${pct(a, b)}%"></i></div></div>`;
-    $('#pgStats').innerHTML = stat('Lessons complete', p.all.complete, p.all.total, 'big') + stat('🟢 Beginner', p.beginner.complete, p.beginner.total)
-      + stat('🔴 Advanced', p.advanced.complete, p.advanced.total) + stat('⭐ Challenges', p.challengesSum.complete, p.challengesSum.total) + stat('🏅 Badges', got.length, BADGES.length);
+    $('#pgStats').innerHTML = stat('Lessons complete', p.all.complete, p.all.total, 'big') + stat('Beginner', p.beginner.complete, p.beginner.total)
+      + stat('Advanced', p.advanced.complete, p.advanced.total) + stat('Challenges', p.challengesSum.complete, p.challengesSum.total) + stat('Badges', got.length, BADGES.length);
     $('#badgeCount').textContent = `${got.length} of ${BADGES.length}`;
-    $('#pgBadges').innerHTML = BADGES.map(b => { const on = got.includes(b.id); return `<div class="pg-badge ${on ? 'on' : ''}" title="${esc(b.how)}"><div class="pg-bic">${on ? b.icon : '🔒'}</div><b>${esc(b.name)}</b><span>${on ? 'Earned' : esc(b.how)}</span></div>`; }).join('');
+    $('#pgBadges').innerHTML = BADGES.map(b => { const on = got.includes(b.id); return `<div class="pg-badge ${on ? 'on' : ''}" title="${esc(b.how)}"><div class="pg-bic">${icon(on ? b.icon : 'lock', on ? 'lg' : '')}</div><b>${esc(b.name)}</b><span>${on ? 'Earned' : esc(b.how)}</span></div>`; }).join('');
     const li = l => {
-      const st = l.complete ? '<i class="dstat ok">✓</i>' : l.started ? `<i class="dstat part">${l.done}/${l.goals}</i>` : '<i class="dstat none">·</i>';
-      return `<li class="${l.complete ? 'ok' : ''}"><a href="${l.level}.html#demo=${encodeURIComponent(l.id)}">${esc(l.title.replace(/^Challenge: /, ''))}</a>${st}</li>`;
+      const st = l.complete ? `<i class="dstat ok">${icon('circle-check', 'sm')}</i>` : l.started ? `<i class="dstat part">${l.done}/${l.goals}</i>` : '<i class="dstat none">·</i>';
+      return `<li class="${l.complete ? 'ok' : ''}"><a href="${l.level}.html#demo=${encodeURIComponent(l.id)}">${esc((t => t.charAt(0).toUpperCase() + t.slice(1))(l.title.replace(/^Challenge: /, '')))}</a>${st}</li>`;
     };
     const weeks = ['beginner', 'advanced'].map(lv => weeklyChallenge(lv)).filter(Boolean).map(d => d.id);
-    let h = `<h2>⭐ Challenges</h2><p class="muted">Build it yourself from an almost empty canvas. A new one is picked each week for each level (marked ⭐ This week).</p>`;
+    let h = `<h2>Challenges</h2><p class="muted">Build it yourself from an almost empty canvas. A new one is picked each week for each level (marked This week).</p>`;
     for (const level of ['beginner', 'advanced']) {
       const cs = p.challenges.filter(l => l.level === level);
-      h += `<div class="pg-group"><div class="pg-gh"><b>${level === 'beginner' ? '🟢 Beginner' : '🔴 Advanced'} challenges</b><span>${cs.filter(l => l.complete).length}/${cs.length}</span></div><ul>`
+      h += `<div class="pg-group"><div class="pg-gh"><b>${level === 'beginner' ? 'Beginner' : 'Advanced'} challenges</b><span>${cs.filter(l => l.complete).length}/${cs.length}</span></div><ul>`
         + cs.map(l => li(l).replace('</a>', weeks.includes(l.id) ? '</a><i class="dweek">This week</i>' : '</a>')).join('') + '</ul></div>';
     }
     for (const level of ['beginner', 'advanced']) {
-      h += `<h2>${level === 'beginner' ? '🟢 Beginner' : '🔴 Advanced'} lessons</h2>`;
+      h += `<h2>${level === 'beginner' ? 'Beginner' : 'Advanced'} lessons</h2>`;
       for (const g of p.groups.filter(x => x.level === level)) {
         h += `<div class="pg-group"><div class="pg-gh"><b>${esc(g.name)}</b><span>${g.complete}/${g.total}</span></div><ul>`;
         for (const l of g.lessons) h += li(l);
@@ -47,7 +47,7 @@
   const code = () => encodeProgress(store(), $('#pgName').value.trim());
   $('#btnLink').addEventListener('click', () => {
     const url = location.href.split('#')[0] + '#p=' + code();
-    const done = () => msg('📋 Link copied. Open it on your other device (send it to yourself by WhatsApp or email).');
+    const done = () => msg('Link copied. Open it on your other device (send it to yourself by WhatsApp or email).');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => prompt('Copy this link:', url));
     else prompt('Copy this link:', url);
     track('progress_export', { how: 'link' });
@@ -56,14 +56,14 @@
     const blob = new Blob([JSON.stringify({ app: 'pinsketch-progress', code: code() }, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pinsketch-progress.json';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    msg('💾 Saved pinsketch-progress.json. Keep it somewhere safe.');
+    msg('Saved pinsketch-progress.json. Keep it somewhere safe.');
     track('progress_export', { how: 'file' });
   });
   $('#btnOpen').addEventListener('click', () => $('#pgFile').click());
   $('#pgFile').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => { try { const d = JSON.parse(rd.result); offer(d && d.code, 'file'); } catch (err) { msg('⚠ That is not a PinSketch progress file.'); } };
+    rd.onload = () => { try { const d = JSON.parse(rd.result); offer(d && d.code, 'file'); } catch (err) { msg('That is not a PinSketch progress file.'); } };
     rd.readAsText(f); e.target.value = '';
   });
   $('#btnPrint').addEventListener('click', () => { render(); window.print(); });
@@ -76,17 +76,17 @@
   function offer(c, how) {
     const box = $('#pgNotice');
     let r;
-    try { r = decodeProgress(c); } catch (err) { box.hidden = false; box.innerHTML = `<b>⚠ ${esc(err.message)}.</b> Copy the whole link again from the other device.`; return; }
+    try { r = decodeProgress(c); } catch (err) { box.hidden = false; box.innerHTML = `<b>${esc(err.message)}.</b> Copy the whole link again from the other device.`; return; }
     const incoming = computeProgress(r.store), merged = mergeStores(store(), r.store), after = computeProgress(merged);
     const gain = after.all.complete - computeProgress(store()).all.complete;
     box.hidden = false;
-    box.innerHTML = `<div><b>📥 Progress${r.name ? ' for ' + esc(r.name) : ''}:</b> ${incoming.all.complete} lessons complete, ${incoming.goalsDone} goals ticked.
+    box.innerHTML = `<div><b>Progress${r.name ? ' for ' + esc(r.name) : ''}:</b> ${incoming.all.complete} lessons complete, ${incoming.goalsDone} goals ticked.
       ${gain > 0 ? `Adding it gives you <b>${gain}</b> more finished lesson${gain > 1 ? 's' : ''}.` : 'You already have all of it on this device.'}</div>
       <div class="btnrow"><button class="tbtn run" id="pgAdd">Add to my progress</button><button class="tbtn" id="pgNo">Not now</button></div>`;
     $('#pgAdd').onclick = () => {
       write(PROGRESS_KEY, merged);
       if (r.name && !$('#pgName').value.trim()) { $('#pgName').value = r.name; write('pinsketch-name', r.name); }
-      box.hidden = true; render(); msg('✅ Progress added.');
+      box.hidden = true; render(); msg('Progress added.');
       track('progress_import', { how, lessons: incoming.all.complete });
     };
     $('#pgNo').onclick = () => { box.hidden = true; };

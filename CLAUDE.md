@@ -13,6 +13,10 @@ Browser breadboard simulator for teaching electronics (beginner + advanced labs,
 - Anything loaded from a link or a file goes through `sanitizeCircuit()`. Part `draw()` functions interpolate some props without `esc()`; that is only safe because sanitize forces each prop to the type of its default.
 - Never put the Supabase account password in code. The site only needs the publishable (anon) key.
 
+## Design rules (Dec 2026 redesign)
+- Mature, tool-like look: neutral graphite surfaces, one accent (blue), amber only for the brand mark. No emoji anywhere in the interface or in goal/hint/toast texts; use `icon('name')` from `js/icons.js` (add new names to `tools/build_icons.py` and rerun it). Name UI places in plain words ("the Code tab", "Edit mode").
+- Colors only through the tokens in `css/style.css`; both themes must be checked (headless Chrome screenshots).
+
 ## Roadmap status (Dec 2026)
 **Phase 0 — foundations: done** (PR #1, merged): test suite (210 tests), CI, anonymous Supabase analytics, `addComp` undefined-props fix.
 Phase 0 follow-ups (all done):

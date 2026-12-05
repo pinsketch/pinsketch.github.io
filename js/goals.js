@@ -113,7 +113,7 @@ const LESSON_GOALS = {
   ],
   'b-series': [
     { text: 'Turn both switches ON. All four bulbs light, but the series ones are dimmer.', check: g => g.parts('bulb').length === 4 && g.parts('bulb').every(c => g.isLit(c)), solve: s => s.all('switch').forEach(c => s.set(c, true)) },
-    { text: 'Turn on ✏️ Edit, then delete one SERIES bulb (left). The other series bulb goes out.', check: g => { const s = g.parts('bulb').filter(c => c.x < 25); return s.length === 1 && !g.isLit(s[0]) && g.parts('switch').every(c => c.props.on); }, solve: s => { s.circ.remove(s.all('bulb').find(c => c.x < 25)); s.run(); } },
+    { text: 'Turn on Edit mode, then delete one SERIES bulb (left). The other series bulb goes out.', check: g => { const s = g.parts('bulb').filter(c => c.x < 25); return s.length === 1 && !g.isLit(s[0]) && g.parts('switch').every(c => c.props.on); }, solve: s => { s.circ.remove(s.all('bulb').find(c => c.x < 25)); s.run(); } },
     { text: 'Now delete one PARALLEL bulb (right). The other one stays on.', check: g => { const p = g.parts('bulb').filter(c => c.x > 25); return p.length === 1 && g.isLit(p[0]); }, solve: s => { s.circ.remove(s.all('bulb').find(c => c.x > 25)); s.run(); } },
   ],
   'b-bell': [
@@ -163,12 +163,12 @@ const LESSON_GOALS = {
   'b-lcd': [
     { text: 'Show the number 5 on the display (5 = 4 + 1).', check: g => { const h = g.one('hex7'); return !!(h && h.vis && h.vis.n === 5); }, solve: s => setIns(s, { D0: 1, D2: 1 }) },
     { text: 'Show F, the biggest 4-bit number (15).', check: g => { const h = g.one('hex7'); return !!(h && h.vis && h.vis.n === 15); }, solve: s => setIns(s, { D0: 1, D1: 1, D2: 1, D3: 1 }) },
-    { text: 'Select the LCD and change its text in the ⚙ Properties tab.', check: g => { const l = g.one('lcd'); return !!(l && l.props.text !== 'Hello, World!'); }, solve: s => { s.find('lcd').props.text = 'Hi'; s.run(); } },
+    { text: 'Select the LCD and change its text in the Properties tab.', check: g => { const l = g.one('lcd'); return !!(l && l.props.text !== 'Hello, World!'); }, solve: s => { s.find('lcd').props.text = 'Hi'; s.run(); } },
   ],
   'b-volts': [
     { text: 'Close the 3.3 V switch. The bulb glows, but dimly.', check: g => { const b = g.byX('bulb')[0]; return g.isLit(b) && g.level(b) < 0.9; }, solve: s => s.set(s.all('switch').sort((a, b) => a.x - b.x)[0], true) },
     { text: 'Close the 12 V switch. Too much voltage: the bulb burns out!', check: g => { const b = g.byX('bulb')[2]; return !!(b && b.vis && b.vis.burnt); }, solve: s => s.set(s.all('switch').sort((a, b) => a.x - b.x)[2], true) },
-    { text: 'Fix it: select the 12 V battery and set it to 5 V in ⚙ Properties.', check: g => { const b = g.byX('bulb')[2]; return g.isLit(b) && !g.parts('bulb').some(c => c.vis && c.vis.burnt); }, solve: s => { s.all('battery').sort((a, b) => a.x - b.x)[2].props.v = 5; s.run(); } },
+    { text: 'Fix it: select the 12 V battery and set it to 5 V in Properties.', check: g => { const b = g.byX('bulb')[2]; return g.isLit(b) && !g.parts('bulb').some(c => c.vis && c.vis.burnt); }, solve: s => { s.all('battery').sort((a, b) => a.x - b.x)[2].props.v = 5; s.run(); } },
   ],
   'b-cap': [
     { text: 'Hold the Charge button until the capacitor is full (about 5 V).', check: g => { const c = g.one('capacitor'); return !!(c && (c.st.vc || 0) > 4.5); }, solve: s => { s.press(s.find('button'), true); s.advance(1500); } },
@@ -193,7 +193,7 @@ const LESSON_GOALS = {
   ],
   'a-and': [
     { text: 'Turn on DIP switches 1 and 2. The LED lights (1 AND 1 = 1).', check: g => g.lit('led', 'Y'), solve: s => { const d = s.find('dip4'); s.dip(d, 0, true).dip(d, 1, true); } },
-    { text: 'Turn on ✏️ Edit and delete the chip\'s red VCC wire. It shows "no power" and the LED goes out.', check: g => { const ic = g.one('ic7408'); return !!(ic && ic.vis && ic.vis.pw === false) && !g.lit('led', 'Y'); }, solve: s => { s.circ.wires.filter(w => w.color === '#dc2626').forEach(w => s.circ.remove(w)); s.run(); } },
+    { text: 'Turn on Edit mode and delete the chip\'s red VCC wire. It shows "no power" and the LED goes out.', check: g => { const ic = g.one('ic7408'); return !!(ic && ic.vis && ic.vis.pw === false) && !g.lit('led', 'Y'); }, solve: s => { s.circ.wires.filter(w => w.color === '#dc2626').forEach(w => s.circ.remove(w)); s.run(); } },
   ],
   'a-half': [
     { text: 'Make the Carry LED light (1 + 1 = 10).', check: g => g.lit('led', 'Carry'), solve: s => { const d = s.find('dip4'); s.dip(d, 0, true).dip(d, 1, true); } },
@@ -251,7 +251,7 @@ const LESSON_GOALS = {
     { text: 'Wait until it counts to 15: all four LEDs on (8 + 4 + 2 + 1).', check: g => g.parts('led').length === 4 && g.parts('led').every(c => g.isLit(c)), solve: async s => { await s.boot(); await s.wait(13500); } },
   ],
   'u-serial': [
-    { text: 'In 📟 Serial, type red and press Send. The red LED lights.', check: g => g.lit('led', 'pin 13') && !g.lit('led', 'pin 12'), solve: async s => { await s.boot(); await s.wait(200); s.type('red'); await s.wait(200); } },
+    { text: 'In the Serial tab, type red and press Send. The red LED lights.', check: g => g.lit('led', 'pin 13') && !g.lit('led', 'pin 12'), solve: async s => { await s.boot(); await s.wait(200); s.type('red'); await s.wait(200); } },
     { text: 'Now type both. Both LEDs light.', check: g => g.lit('led', 'pin 13') && g.lit('led', 'pin 12'), solve: async s => { s.type('both'); await s.wait(200); } },
   ],
   'u-pot': [
@@ -265,7 +265,7 @@ const LESSON_GOALS = {
     { text: 'Press ROLL and let go. The dice stops on a number from 1 to 6.', check: (g, m) => { if (g.pressed()) m.p = 1; const d = g.digit(); return !!m.p && !g.pressed() && d >= 1 && d <= 6; }, solve: async s => { await s.boot(); await s.wait(100); s.press(s.find('button', 'ROLL'), true); await s.wait(300); s.press(s.find('button', 'ROLL'), false); await s.wait(500); } },
   ],
   'u-lcd': [
-    { text: 'In 📟 Serial, type a message and press Send. It appears on line 2 of the LCD.', check: g => { const l = g.lcd()[1]; return !!l && !/^Uptime/.test(l); }, solve: async s => { await s.boot(); await s.wait(500); s.type('Hi there'); await s.wait(500); } },
+    { text: 'In the Serial tab, type a message and press Send. It appears on line 2 of the LCD.', check: g => { const l = g.lcd()[1]; return !!l && !/^Uptime/.test(l); }, solve: async s => { await s.boot(); await s.wait(500); s.type('Hi there'); await s.wait(500); } },
   ],
   'u-595': [
     { text: 'Watch the running light travel all the way to Q7.', check: g => g.lit('led', 'Q7'), solve: async s => { await s.boot(); await s.wait(1500); } },
@@ -281,17 +281,17 @@ const LESSON_GOALS = {
     { text: 'Watch the blue LED on the board blink.', check: (g, m) => { const e = g.one('esp8266'), io = e && e.st.running && (e.st.io || {})[2]; if (io && io.mode === 'OUTPUT') m[io.val ? 'on' : 'off'] = 1; return !!(m.on && m.off); }, solve: async s => { await s.boot(); await s.wait(2500); } },
   ],
   'e-web': [
-    { text: 'Wait for "Connected!" in 📟 Serial. The ESP8266 has joined the Wi-Fi.', check: g => g.parts('esp8266').some(c => c.st.wifi), solve: async s => { await s.boot(); await s.wait(2000); } },
-    { text: 'In the 📶 Wi-Fi tab, tap the button that turns LED 1 on. It lights.', check: g => g.lit('led'), solve: async s => { await s.http('/led1/on'); await s.wait(50); } },
+    { text: 'Wait for "Connected!" in the Serial tab. The ESP8266 has joined the Wi-Fi.', check: g => g.parts('esp8266').some(c => c.st.wifi), solve: async s => { await s.boot(); await s.wait(2000); } },
+    { text: 'In the Wi-Fi tab, tap the button that turns LED 1 on. It lights.', check: g => g.lit('led'), solve: async s => { await s.http('/led1/on'); await s.wait(50); } },
   ],
   'e-sensor': [
-    { text: 'Wait until the ESP8266 is on Wi-Fi, then open 📶 Wi-Fi to see the knob\'s reading.', check: g => g.parts('esp8266').some(c => c.st.wifi), solve: async s => { await s.boot(); await s.wait(2000); } },
+    { text: 'Wait until the ESP8266 is on Wi-Fi, then open the Wi-Fi tab to see the knob\'s reading.', check: g => g.parts('esp8266').some(c => c.st.wifi), solve: async s => { await s.boot(); await s.wait(2000); } },
   ],
   'e-lcd': [
-    { text: 'In 📶 Wi-Fi, type a message and press Send. It appears on the LCD.', check: g => g.lcd()[0] === 'New message:' && !!g.lcd()[1], solve: async s => { await s.boot(); await s.wait(2000); await s.http('/send?msg=Hello'); await s.wait(50); } },
+    { text: 'In the Wi-Fi tab, type a message and press Send. It appears on the LCD.', check: g => g.lcd()[0] === 'New message:' && !!g.lcd()[1], solve: async s => { await s.boot(); await s.wait(2000); await s.http('/send?msg=Hello'); await s.wait(50); } },
   ],
   'u-blink': [
-    { text: 'In 💻 Code, change both delay(500) to delay(100), then press ▶ Run. It blinks 5 times faster.', check: g => { const u = g.one('uno'); if (!u || !u.st.running) return false; const ds = [...String(u.props.code).matchAll(/delay\(\s*(\d+)\s*\)/g)].map(m => +m[1]); return ds.length > 0 && ds.every(v => v < 500); }, solve: async s => { const u = s.find('uno'); u.props.code = u.props.code.replace(/delay\(500\)/g, 'delay(100)'); await s.boot(); } },
+    { text: 'In the Code tab, change both delay(500) to delay(100), then press Upload and run. It blinks 5 times faster.', check: g => { const u = g.one('uno'); if (!u || !u.st.running) return false; const ds = [...String(u.props.code).matchAll(/delay\(\s*(\d+)\s*\)/g)].map(m => +m[1]); return ds.length > 0 && ds.every(v => v < 500); }, solve: async s => { const u = s.find('uno'); u.props.code = u.props.code.replace(/delay\(500\)/g, 'delay(100)'); await s.boot(); } },
   ],
 };
 

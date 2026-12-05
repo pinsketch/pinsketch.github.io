@@ -4,6 +4,8 @@
 const SVGNS = 'http://www.w3.org/2000/svg';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const ic = (n, c) => typeof icon === 'function' ? icon(n, c) : '';
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 const WIRE_COLORS = ['#dc2626', '#3f3f46', '#2563eb', '#16a34a', '#eab308', '#f97316', '#9333ea', '#e5e7eb', '#0891b2', '#db2777'];
 const CAT_ORDER = ['Boards', 'Microcontrollers', 'Power', 'Inputs', 'Outputs', 'Displays', 'Logic Gates', 'ICs', 'Passive', 'Misc'];
 
@@ -86,55 +88,56 @@ class App {
   /* ======================= UI construction ======================= */
   buildUI() {
     const adv = this.adv;
+    const T = (i, t) => `${ic(i)}<span class="tl">${t}</span>`;
     $('#app').innerHTML = `
     <header class="topbar">
-      <a class="brand" href="index.html"><span class="logo">⚡</span><span>Pin<b>Sketch</b></span></a>
+      <a class="brand" href="index.html">${ic('logo', 'logo')}<span>PinSketch</span></a>
       <nav class="levels">
-        <a href="beginner.html" class="${adv ? '' : 'active'}">🟢 Beginner</a>
-        <a href="advanced.html" class="${adv ? 'active' : ''}">🔴 Advanced</a>
+        <a href="beginner.html" class="${adv ? '' : 'active'}">Beginner</a>
+        <a href="advanced.html" class="${adv ? 'active' : ''}">Advanced</a>
       </nav>
       <div class="grow"></div>
-      <span id="simStatus" class="simstatus">● Live simulation</span>
-      <button class="tbtn themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light">☀️</span><span class="th-dark">🌙</span></button>
-      ${typeof computeProgress === 'function' ? '<a class="tbtn plink" href="progress.html" title="My progress and badges">🏅<span class="tl-txt"> Progress</span></a>' : ''}
-      <a class="tbtn tlink" href="tutorials.html">🎬 Tutorials</a>
-      <button class="tbtn" id="btnHelp">❔ Help</button>
+      <span id="simStatus" class="simstatus">Live simulation</span>
+      <button class="tbtn icon themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light">${ic('sun')}</span><span class="th-dark">${ic('moon')}</span></button>
+      ${typeof computeProgress === 'function' ? `<a class="tbtn plink" href="progress.html" title="My progress and badges">${ic('award')}<span class="tl-txt">Progress</span></a>` : ''}
+      <a class="tbtn tlink" href="tutorials.html">${T('clapperboard', 'Tutorials')}</a>
+      <button class="tbtn" id="btnHelp" title="How to use PinSketch">${T('circle-help', 'Help')}</button>
     </header>
     <div class="toolbar">
-      <button class="tbtn mobile-only" id="btnLeft">☰ Parts</button>
-      <button class="tbtn editbtn" id="btnEdit" title="Edit mode (E): ON = place parts and draw wires, OFF = only use switches and buttons"></button>
+      <button class="tbtn mobile-only" id="btnLeft"></button>
+      <button class="tbtn editbtn" id="btnEdit" title="Edit mode (E): on = place parts and draw wires, off = only use switches and buttons"></button>
       <span class="sep"></span>
-      <button class="tbtn" data-cmd="undo" title="Undo (Ctrl+Z)">↶</button>
-      <button class="tbtn" data-cmd="redo" title="Redo (Ctrl+Y)">↷</button>
+      <button class="tbtn icon" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${ic('undo-2')}</button>
+      <button class="tbtn icon" data-cmd="redo" title="Redo (Ctrl+Y)" aria-label="Redo">${ic('redo-2')}</button>
       <span class="sep"></span>
-      <button class="tbtn" data-cmd="rotate" title="Rotate selected (R)">⟳ Rotate</button>
-      <button class="tbtn" data-cmd="delete" title="Delete selected (Del)">🗑 Delete</button>
-      <button class="tbtn" data-cmd="clear" title="Remove everything">✖ Clear</button>
+      <button class="tbtn" data-cmd="rotate" title="Rotate selected (R)">${T('rotate-cw', 'Rotate')}</button>
+      <button class="tbtn" data-cmd="delete" title="Delete selected (Del)">${T('trash-2', 'Delete')}</button>
+      <button class="tbtn" data-cmd="clear" title="Remove everything">${T('eraser', 'Clear')}</button>
       <span class="sep"></span>
       <span class="lbl">Wire</span><div class="swatches" id="swatches">${WIRE_COLORS.map(c => `<button class="sw" data-color="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>
       <label class="chk" title="Color wires by logic level: red = HIGH, blue = LOW"><input type="checkbox" id="chkLevels" ${this.showLevels ? 'checked' : ''}> Signals</label>
       <label class="chk" title="Animate the current flowing through the circuit (from + to −)"><input type="checkbox" id="chkFlow" checked> Current</label>
-      <button class="tbtn" id="btnSound" title="Turn buzzer sound on or off"></button>
+      <button class="tbtn icon" id="btnSound" title="Turn buzzer sound on or off"></button>
       <span class="sep"></span>
-      <button class="tbtn" data-cmd="zoomout" title="Zoom out">−</button>
+      <button class="tbtn icon" data-cmd="zoomout" title="Zoom out" aria-label="Zoom out">${ic('minus')}</button>
       <span id="zoomLbl" class="lbl zl">100%</span>
-      <button class="tbtn" data-cmd="zoomin" title="Zoom in">+</button>
-      <button class="tbtn" data-cmd="fit" title="Fit circuit to screen">⤢ Fit</button>
+      <button class="tbtn icon" data-cmd="zoomin" title="Zoom in" aria-label="Zoom in">${ic('plus')}</button>
+      <button class="tbtn" data-cmd="fit" title="Fit circuit to screen (F)">${T('maximize', 'Fit')}</button>
       <span class="sep"></span>
-      <button class="tbtn" data-cmd="export" title="Download circuit as a file">💾 Save</button>
-      <button class="tbtn" data-cmd="import" title="Open a circuit file">📂 Open</button>
-      ${typeof encodeShare === 'function' ? '<button class="tbtn" data-cmd="share" title="Copy a link to this circuit">🔗 Share</button>' : ''}
-      ${adv ? `<span class="sep"></span><button class="tbtn run" data-cmd="runall" title="Upload & run code on all boards">▶ Run code</button><button class="tbtn stop" data-cmd="stopall">■ Stop</button>` : ''}
+      <button class="tbtn" data-cmd="export" title="Download circuit as a file (Ctrl+S)">${T('save', 'Save')}</button>
+      <button class="tbtn" data-cmd="import" title="Open a circuit file">${T('folder-open', 'Open')}</button>
+      ${typeof encodeShare === 'function' ? `<button class="tbtn" data-cmd="share" title="Copy a link to this circuit">${T('share-2', 'Share')}</button>` : ''}
+      ${adv ? `<span class="sep"></span><button class="tbtn run" data-cmd="runall" title="Upload and run code on all boards">${T('play', 'Run code')}</button><button class="tbtn stop icon" data-cmd="stopall" title="Stop all boards" aria-label="Stop">${ic('square')}</button>` : ''}
       <div class="grow"></div>
-      <button class="tbtn mobile-only" id="btnRight">ℹ Panel</button>
+      <button class="tbtn mobile-only" id="btnRight"></button>
       <input type="file" id="fileIn" accept=".json,application/json" hidden>
     </div>
     <div class="main">
       <div class="drawershade" id="drawerShade"></div>
       <aside class="left" id="leftPane">
-        <div class="tabs"><button data-ltab="parts" class="active">🧩 Parts</button><button data-ltab="demos">🎓 Demos</button><button class="drawer-x mobile-only" data-drawer-close aria-label="Close panel" title="Close">✕</button></div>
+        <div class="tabs"><button data-ltab="parts" class="active">${ic('puzzle')}Parts</button><button data-ltab="demos">${ic('graduation-cap')}Lessons</button><button class="tbtn icon drawer-x mobile-only" data-drawer-close aria-label="Close panel" title="Close">${ic('x')}</button></div>
         <div class="lpane active" data-lpane="parts">
-          <input class="search" id="partSearch" placeholder="Search parts…">
+          <input class="search" id="partSearch" placeholder="Search parts">
           <div id="palette"></div>
           <p class="hint small">Drag a part onto the canvas, or click it to add.</p>
         </div>
@@ -157,68 +160,68 @@ class App {
         <div id="notice" class="notice"></div>
         <button id="goalChip" class="goalchip" title="Your lesson goals"></button>
         <div id="toast" class="toast"></div>
-        <div id="flowLegend" class="flowlegend"><span><i class="fl-cur"></i>current (+ → −)</span><span><i class="fl-sig"></i>logic signal</span></div>
+        <div id="flowLegend" class="flowlegend"><span><i class="fl-cur"></i>current (+ to −)</span><span><i class="fl-sig"></i>logic signal</span></div>
         <div class="stagehint" id="stageHint">Drag empty space to pan · scroll to zoom · drag from a pin to draw a wire · <kbd>R</kbd> rotate · <kbd>Del</kbd> delete</div>
       </section>
       <aside class="right" id="rightPane">
         <div class="tabs" id="rtabs">
-          <button data-rtab="lesson" class="active">📘 Lesson</button>
-          <button data-rtab="props">⚙ Properties</button>
-          ${adv ? '<button data-rtab="code">💻 Code</button><button data-rtab="serial">📟 Serial<span class="badge" id="serBadge"></span></button><button data-rtab="wifi">📶 Wi-Fi</button>' : ''}
-          <button data-rtab="truth">🔢 Truth table</button>
-          <button class="drawer-x mobile-only" data-drawer-close aria-label="Close panel" title="Close">✕</button>
+          <button data-rtab="lesson" class="active">${ic('book-open')}Lesson</button>
+          <button data-rtab="props">${ic('sliders-horizontal')}Properties</button>
+          ${adv ? `<button data-rtab="code">${ic('code')}Code</button><button data-rtab="serial">${ic('terminal')}Serial<span class="badge" id="serBadge"></span></button><button data-rtab="wifi">${ic('wifi')}Wi-Fi</button>` : ''}
+          <button data-rtab="truth">${ic('table')}Truth table</button>
+          <button class="tbtn icon drawer-x mobile-only" data-drawer-close aria-label="Close panel" title="Close">${ic('x')}</button>
         </div>
         <div class="rpane active" data-rpane="lesson"><div id="goals" class="goals"></div><div id="lesson" class="lesson"></div></div>
         <div class="rpane" data-rpane="props"><div id="props"></div></div>
         ${adv ? `
         <div class="rpane" data-rpane="code">
           <div class="coderow"><select id="boardSel"></select>
-            <button class="tbtn run" id="btnRun">▶ Upload &amp; Run</button><button class="tbtn stop" id="btnStop">■</button></div>
+            <button class="tbtn run" id="btnRun">${ic('play')}Upload and run</button><button class="tbtn stop icon" id="btnStop" title="Stop" aria-label="Stop">${ic('square')}</button></div>
           <div class="editor"><pre id="gutter" class="gutter"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
           <p class="hint small">Arduino C++ is translated in the browser. Supported: pinMode, digitalWrite/Read, analogRead/Write, delay, millis, Serial, LiquidCrystal_I2C, ESP8266WiFi, ESP8266WebServer, and more.</p>
         </div>
         <div class="rpane" data-rpane="serial">
-          <div class="coderow"><span class="lbl">Serial Monitor</span><div class="grow"></div><label class="chk"><input type="checkbox" id="autoScroll" checked> autoscroll</label><button class="tbtn" id="btnSerClear">Clear</button></div>
+          <div class="coderow"><span class="lbl">Serial Monitor</span><div class="grow"></div><label class="chk"><input type="checkbox" id="autoScroll" checked> Autoscroll</label><button class="tbtn" id="btnSerClear">Clear</button></div>
           <pre id="serial" class="serial"></pre>
-          <div class="coderow"><input id="serIn" class="search" placeholder="Send text to the board…"><button class="tbtn" id="btnSerSend">Send</button></div>
+          <div class="coderow"><input id="serIn" class="search" placeholder="Send text to the board"><button class="tbtn" id="btnSerSend">Send</button></div>
         </div>
         <div class="rpane" data-rpane="wifi">
           <div class="phone">
-            <div class="phonebar"><span id="wifiState">📵</span><input id="url" class="url" value="http://0.0.0.0/"><button class="tbtn" id="btnGo">Go</button></div>
+            <div class="phonebar"><span id="wifiState" class="wifistate off">${ic('wifi')}</span><input id="url" class="url" value="http://0.0.0.0/"><button class="tbtn" id="btnGo">Go</button></div>
             <iframe id="browser" sandbox="allow-scripts allow-forms" title="Virtual browser"></iframe>
           </div>
           <p class="hint small">A virtual phone on the same Wi-Fi network as the ESP8266. Run an ESP8266 web-server sketch and its page appears here.</p>
         </div>` : ''}
         <div class="rpane" data-rpane="truth">
           <p class="small">Lists every combination of the inputs (logic inputs, switches and buttons) and shows the outputs (lamps, bulbs, LEDs). Maximum 6 inputs.</p>
-          <button class="tbtn run" id="btnTruth">Generate truth table</button>
+          <button class="tbtn run" id="btnTruth">${ic('table')}Generate truth table</button>
           <div id="truth"></div>
         </div>
       </aside>
     </div>
     <div class="modal" id="help"><div class="modalbox">
-      <button class="tbtn close" id="helpClose">✕</button>
+      <button class="tbtn icon close" id="helpClose" aria-label="Close">${ic('x')}</button>
       <h2>How to use PinSketch</h2>
       <div class="helpgrid">
-        <div><h4>🧩 Add parts</h4><p>Drag a part from the left panel onto the canvas, or click it. Load a ready-made circuit from <b>Demos</b>.</p></div>
-        <div><h4>✏️ Edit mode</h4><p><b>ON</b>: place parts, draw wires, move, rotate and delete. <b>OFF</b> (play mode): only switches, buttons, DIP switches and knobs respond, so you can't break the circuit by accident. Toggle with the toolbar button or <kbd>E</kbd>.</p></div>
-        <div><h4>🔌 Draw wires</h4><p>Press on a <b>pin</b> or a <b>breadboard hole</b> and drag to another one. Or click a pin, click empty spots to add bends, and click the target pin. <kbd>Esc</kbd> cancels.</p></div>
-        <div><h4>✋ Move & edit</h4><p>Drag a part's body to move it. Select it to rotate (<kbd>R</kbd>), delete (<kbd>Del</kbd>), or edit its properties. Drag a selected wire's end handle to re-attach it.</p></div>
-        <div><h4>👆 Interact</h4><p>Click switches, DIP sliders and logic inputs. Hold push buttons. Drag a potentiometer knob up or down.</p></div>
-        <div><h4>⚡ Current flow</h4><p><span style="color:#fde047">Moving yellow dots</span> show current flowing from + to −. Faster dots mean more current. <span style="color:#e2e8f0">White dashes</span> show a logic signal travelling from an output to the inputs it drives. Turn this on or off with <b>Current flow</b> in the toolbar.</p></div>
-        <div><h4>🔍 Inspect</h4><p>Hover a pin or hole to see its state (HIGH, LOW or floating). On a breadboard, connected holes light up green.</p></div>
-        <div><h4>💻 Code (Advanced)</h4><p>Select an Arduino or ESP8266, edit the sketch in the <b>Code</b> tab and press <b>▶ Run</b>. Output appears in <b>Serial</b>, and web pages in <b>Wi-Fi</b>.</p></div>
+        <div><h4>${ic('puzzle')}Add parts</h4><p>Drag a part from the left panel onto the canvas, or click it. Load a ready-made circuit from <b>Lessons</b>.</p></div>
+        <div><h4>${ic('pencil')}Edit mode</h4><p><b>On</b>: place parts, draw wires, move, rotate and delete. <b>Off</b> (play mode): only switches, buttons, DIP switches and knobs respond, so the circuit can't be changed by accident. Toggle with the toolbar button or <kbd>E</kbd>.</p></div>
+        <div><h4>${ic('cable')}Draw wires</h4><p>Press on a <b>pin</b> or a <b>breadboard hole</b> and drag to another one. Or click a pin, click empty spots to add bends, and click the target pin. <kbd>Esc</kbd> cancels.</p></div>
+        <div><h4>${ic('hand')}Move and edit</h4><p>Drag a part's body to move it. Select it to rotate (<kbd>R</kbd>), delete (<kbd>Del</kbd>), or edit its properties. Drag a selected wire's end handle to re-attach it.</p></div>
+        <div><h4>${ic('mouse-pointer-2')}Interact</h4><p>Click switches, DIP sliders and logic inputs. Hold push buttons. Drag a potentiometer knob up or down.</p></div>
+        <div><h4>${ic('zap')}Current flow</h4><p>Moving yellow dots show current flowing from + to −; faster dots mean more current. Dashes show a logic signal travelling from an output to the inputs it drives. Turn this on or off with <b>Current</b> in the toolbar.</p></div>
+        <div><h4>${ic('search')}Inspect</h4><p>Hover a pin or hole to see its state (HIGH, LOW or floating). On a breadboard, connected holes light up green.</p></div>
+        <div><h4>${ic('code')}Code (Advanced)</h4><p>Select an Arduino or ESP8266, edit the sketch in the <b>Code</b> tab and press <b>Upload and run</b>. Output appears in <b>Serial</b>, and web pages in <b>Wi-Fi</b>.</p></div>
       </div>
-      <p class="small">Your work is saved in this browser automatically. Use <b>Save</b> / <b>Open</b> to keep circuit files. Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate.</p>
+      <p class="small">Your work is saved in this browser automatically. Use <b>Save</b> and <b>Open</b> to keep circuit files. Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate.</p>
       <p class="small muted">Simplified model: logic levels are HIGH/LOW, unconnected inputs read LOW (real TTL chips float HIGH, so always tie unused inputs in real life), and bulbs and LEDs light when a current path exists from + to −.</p>
       <p class="small muted">© 2026 DevSolAi. All rights reserved.</p>
     </div></div>
     <div class="modal" id="shareBox"><div class="modalbox sharebox">
-      <button class="tbtn close" id="shareClose">✕</button>
-      <h2>🔗 Share this circuit</h2>
+      <button class="tbtn icon close" id="shareClose" aria-label="Close">${ic('x')}</button>
+      <h2>${ic('share-2')}Share this circuit</h2>
       <p class="small">Anyone who opens this link gets their own copy of your circuit. Nothing is uploaded: the whole circuit is inside the link.</p>
-      <div class="sharerow"><input id="shareUrl" class="search" readonly aria-label="Share link"><button class="tbtn run" id="btnCopy">📋 Copy</button></div>
-      <div class="btnrow"><a class="tbtn" id="btnWhatsApp" target="_blank" rel="noopener">💬 WhatsApp</a><button class="tbtn" id="btnNativeShare" hidden>📤 Share…</button></div>
+      <div class="sharerow"><input id="shareUrl" class="search" readonly aria-label="Share link"><button class="tbtn run" id="btnCopy">${ic('copy')}Copy</button></div>
+      <div class="btnrow"><a class="tbtn" id="btnWhatsApp" target="_blank" rel="noopener">${ic('message-circle')}WhatsApp</a><button class="tbtn" id="btnNativeShare" hidden>${ic('external-link')}Share</button></div>
       <p class="small muted" id="shareNote"></p>
     </div></div>`;
     this.svg = $('#svg'); this.vp = $('#vp');
@@ -264,18 +267,18 @@ class App {
     const mine = DEMOS.filter(d => d.level === this.level);
     const list = [...mine.filter(d => d.challenge), ...mine.filter(d => !d.challenge)]; // challenges on top
     const week = typeof weeklyChallenge === 'function' ? weeklyChallenge(this.level) : null;
-    const groupOf = d => d.challenge ? '⭐ Challenges' : lessonGroup(d), store = this.goalStore();
+    const groupOf = d => d.challenge ? 'Challenges' : lessonGroup(d), store = this.goalStore();
     let h = '', last = '';
     for (const d of list) {
       const g = groupOf(d);
       if (g !== last) { h += `<div class="dgroup">${g}</div>`; last = g; }
       const hasVid = typeof VIDEOS !== 'undefined' && VIDEOS.some(x => x.id === d.id);
       const st = typeof lessonStatus === 'function' ? lessonStatus(store, d) : null;
-      const mark = !st ? '' : st.complete ? '<i class="dstat ok" title="Lesson complete">✓</i>' : st.started ? `<i class="dstat part" title="Goals done">${st.done}/${st.goals}</i>` : '';
+      const mark = !st ? '' : st.complete ? `<i class="dstat ok" title="Complete">${ic('circle-check', 'sm')}</i>` : st.started ? `<i class="dstat part" title="Goals done">${st.done}/${st.goals}</i>` : '';
       const wk = week && d.id === week.id ? '<i class="dweek">This week</i>' : '';
-      h += `<button class="demo${d.challenge ? ' chal' : ''}${st && st.complete ? ' done' : ''}${d.id === this.demoId ? ' active' : ''}" data-demo="${d.id}"><b>${wk}${esc(d.challenge ? d.title.replace(/^Challenge: /, '') : d.title)}${hasVid ? ' <i class="vbadge" title="Has a video tutorial">🎬</i>' : ''}${mark}</b><span>${esc(d.desc)}</span></button>`;
+      h += `<button class="demo${d.challenge ? ' chal' : ''}${st && st.complete ? ' done' : ''}${d.id === this.demoId ? ' active' : ''}" data-demo="${d.id}"><b>${wk}${esc(d.challenge ? cap1(d.title.replace(/^Challenge: /, '')) : d.title)}${hasVid ? `<i class="vbadge" title="Has a video tutorial">${ic('circle-play', 'sm')}</i>` : ''}${mark}</b><span>${esc(d.desc)}</span></button>`;
     }
-    h += `<div class="dgroup">Your own</div><button class="demo" data-demo="__blank"><b>✚ Blank canvas</b><span>${this.adv ? 'Start with an empty breadboard' : 'Start from scratch'}</span></button>`;
+    h += `<div class="dgroup">Your own</div><button class="demo" data-demo="__blank"><b>${ic('plus', 'sm')}Blank canvas</b><span>${this.adv ? 'Start with an empty breadboard' : 'Start from scratch'}</span></button>`;
     $('#demoList').innerHTML = h;
   }
 
@@ -300,12 +303,12 @@ class App {
     $('#btnHelp').addEventListener('click', () => $('#help').classList.add('open'));
     $('#btnEdit').addEventListener('click', () => this.setEdit(!this.edit));
     try { Sound.on = localStorage.getItem('pinsketch-sound') !== '0'; } catch (e) { /* ignore */ }
-    const sndLbl = () => { $('#btnSound').innerHTML = Sound.on ? '🔊 Sound' : '🔇 Muted'; $('#btnSound').classList.toggle('off', !Sound.on); };
+    const sndLbl = () => { const b = $('#btnSound'); b.innerHTML = ic(Sound.on ? 'volume-2' : 'volume-x'); b.title = Sound.on ? 'Buzzer sound on (click to mute)' : 'Buzzer sound muted (click to unmute)'; b.classList.toggle('off', !Sound.on); };
     sndLbl();
     $('#btnSound').addEventListener('click', () => {
       Sound.on = !Sound.on; try { localStorage.setItem('pinsketch-sound', Sound.on ? '1' : '0'); } catch (e) { /* ignore */ }
       if (Sound.on) Sound.unlock(); else Sound.update([]);
-      sndLbl(); this.toast(Sound.on ? '🔊 Buzzer sound ON' : '🔇 Buzzer sound OFF');
+      sndLbl(); this.toast(Sound.on ? 'Buzzer sound on' : 'Buzzer sound muted', Sound.on ? 'volume-2' : 'volume-x');
     });
     // browsers only allow audio after a click or key press
     const unlock = () => Sound.unlock();
@@ -327,7 +330,7 @@ class App {
     shareBox.addEventListener('click', e => { if (e.target === shareBox) shareBox.classList.remove('open'); });
     $('#btnCopy').addEventListener('click', () => this.copyShare());
     $('#btnNativeShare').addEventListener('click', () => { navigator.share({ title: 'PinSketch circuit', url: $('#shareUrl').value }).catch(() => { /* cancelled */ }); });
-    // hints: click one to select the part it is about; ✕ hides it
+    // hints: click one to select the part it is about; the x hides it
     this.banner.addEventListener('click', e => {
       const x = e.target.closest('[data-dismiss]');
       if (x) { this.dismissed.add(x.dataset.dismiss); this._hintSig = null; this.needVis = true; return; }
@@ -400,8 +403,8 @@ class App {
     $('#leftPane').classList.toggle('open', side === 'left');
     $('#rightPane').classList.toggle('open', side === 'right');
     $('#drawerShade').classList.toggle('show', !!side);
-    $('#btnLeft').innerHTML = side === 'left' ? '✕ Close' : '☰ Parts';
-    $('#btnRight').innerHTML = side === 'right' ? '✕ Close' : 'ℹ Panel';
+    $('#btnLeft').innerHTML = side === 'left' ? `${ic('x')}<span class="tl">Close</span>` : `${ic('panel-left')}<span class="tl">Parts</span>`;
+    $('#btnRight').innerHTML = side === 'right' ? `${ic('x')}<span class="tl">Close</span>` : `${ic('panel-right')}<span class="tl">Panel</span>`;
   }
   leftTab(t) {
     $$('[data-ltab]').forEach(b => b.classList.toggle('active', b.dataset.ltab === t));
@@ -606,23 +609,23 @@ class App {
     this.edit = !!on;
     try { localStorage.setItem('pinsketch-edit', this.edit ? '1' : '0'); } catch (e) { /* ignore */ }
     const b = $('#btnEdit');
-    if (b) { b.innerHTML = this.edit ? '✏️ Edit: <b>ON</b>' : '👆 Edit: <b>OFF</b>'; b.classList.toggle('on', this.edit); }
+    if (b) { b.innerHTML = this.edit ? `${ic('pencil')}<span class="tl">Editing</span>` : `${ic('mouse-pointer-2')}<span class="tl">Play mode</span>`; b.classList.toggle('on', this.edit); }
     $('#stage').classList.toggle('editing', this.edit);
     $('#leftPane').classList.toggle('locked', !this.edit);
     const hint = $('#stageHint');
     if (hint) hint.innerHTML = this.edit
       ? 'EDIT MODE · drag parts from the palette · drag from a pin or hole to draw a wire · <kbd>R</kbd> rotate · <kbd>Del</kbd> delete · <kbd>E</kbd> to finish'
-      : 'PLAY MODE · click switches, hold buttons, drag knobs · drag empty space to pan · press <kbd>E</kbd> or ✏️ to edit the circuit';
+      : 'PLAY MODE · click switches, hold buttons, drag knobs · drag empty space to pan · press <kbd>E</kbd> to edit the circuit';
     if (!this.edit) { if (this.drag && this.drag.type === 'wire') this.cancelWire(); this.renderHandles(); }
-    if (!quiet) this.toast(this.edit ? '✏️ Edit mode ON: place parts and draw wires' : '👆 Edit mode OFF: only switches, buttons and knobs respond');
+    if (!quiet) this.toast(this.edit ? 'Edit mode on: place parts and draw wires' : 'Play mode: only switches, buttons and knobs respond', this.edit ? 'pencil' : 'mouse-pointer-2');
     if (this.rtab === 'props') this.renderProps();
   }
-  toast(msg) {
+  toast(msg, iconName) {
     const t = $('#toast'); if (!t) return;
-    t.textContent = msg; t.classList.add('show');
+    t.innerHTML = (iconName ? ic(iconName) : '') + `<span>${esc(msg)}</span>`; t.classList.add('show');
     clearTimeout(this._toastT); this._toastT = setTimeout(() => t.classList.remove('show'), 2200);
   }
-  needEdit() { if (this.edit) return true; this.toast('Turn on ✏️ Edit mode (press E) to change the circuit'); return false; }
+  needEdit() { if (this.edit) return true; this.toast('Turn on Edit mode (press E) to change the circuit', 'pencil'); return false; }
   hasEdgeParts() { return this.circ.comps.some(c => PARTS[c.type].edge); }
 
   /* ======================= simulation loop ======================= */
@@ -666,7 +669,7 @@ class App {
     const now = performance.now();
     if (this.rtab === 'props' && this.sel && this.sel.comp && (!this._lastPinRefresh || now - this._lastPinRefresh > 250)) { this._lastPinRefresh = now; this.updatePinTable(); }
     const running = [...this.mcus.values()].filter(m => m.alive).length;
-    $('#simStatus').innerHTML = '● Live simulation' + (running ? ` · <b>${running} board${running > 1 ? 's' : ''} running</b>` : '');
+    $('#simStatus').innerHTML = 'Live simulation' + (running ? ` · <b>${running} board${running > 1 ? 's' : ''} running</b>` : '');
   }
 
   /* ======================= hints ======================= */
@@ -683,14 +686,14 @@ class App {
     return diagnose(this.circ, S, extra);
   }
   renderHints() {
-    const ICON = { error: '⛔', warn: '⚠', info: '💡' };
+    const ICON = { error: ic('octagon-alert'), warn: ic('triangle-alert'), info: ic('info') };
     const list = this.hintList().filter(h => !this.dismissed.has(h.text));
     const shown = list.slice(0, 3);
     const sig = JSON.stringify(shown.map(h => [h.kind, h.text, h.comp && h.comp.id])) + list.length;
     if (sig === this._hintSig) return;
     this._hintSig = sig;
     this.banner.innerHTML = shown.map(h => `<div class="hint ${h.kind}"${h.comp ? ` data-comp="${esc(h.comp.id)}" title="Click to select this part"` : ''}>
-      <span class="hi-ic">${ICON[h.kind]}</span><span class="hi-tx">${esc(h.text)}</span><button class="hi-x" data-dismiss="${esc(h.text)}" title="Hide this hint" aria-label="Hide this hint">✕</button></div>`).join('')
+      <span class="hi-ic">${ICON[h.kind]}</span><span class="hi-tx">${esc(h.text)}</span><button class="hi-x" data-dismiss="${esc(h.text)}" title="Hide this hint" aria-label="Hide this hint">${ic('x', 'sm')}</button></div>`).join('')
       + (list.length > 3 ? `<div class="hint more">+ ${list.length - 3} more</div>` : '');
     this.banner.style.display = shown.length ? 'block' : 'none';
     for (const h of shown) if (h.kind !== 'info') track('hint_shown', { lesson: this.demoId, hint: h.text.slice(0, 40) }, { once: true });
@@ -723,12 +726,12 @@ class App {
     if (G.complete) {
       const after = hasBadges ? earnedBadges(computeProgress(this.goalStore())) : [];
       const newBadges = hasBadges ? BADGES.filter(b => after.includes(b.id) && !before.includes(b.id)) : [];
-      const chal = (DEMOS.find(d => d.id === G.id) || {}).challenge, head = chal ? '🏆 Challenge solved!' : '🎉 Lesson complete!';
-      this.toast(newBadges.length ? `${head} 🏅 New badge: ${newBadges.map(b => b.icon + ' ' + b.name).join(', ')}` : chal ? head + ' Try another one in 🎓 Demos.' : head + ' Pick the next one in 🎓 Demos.');
+      const chal = (DEMOS.find(d => d.id === G.id) || {}).challenge, head = chal ? 'Challenge solved.' : 'Lesson complete.';
+      this.toast(newBadges.length ? `${head} New badge: ${newBadges.map(b => b.name).join(', ')}` : chal ? head + ' Try another one from Lessons.' : head + ' Pick the next one from Lessons.', newBadges.length ? 'award' : 'circle-check');
       track('lesson_complete', { lesson: G.id });
       for (const b of newBadges) track('badge_earned', { badge: b.id });
     } else {
-      this.toast('✅ ' + G.goals[fresh[fresh.length - 1]].text.split('.')[0]);
+      this.toast(G.goals[fresh[fresh.length - 1]].text.split('.')[0], 'circle-check');
       for (const i of fresh) track('goal_done', { lesson: G.id, goal: i });
     }
   }
@@ -741,13 +744,13 @@ class App {
     box.style.display = 'block';
     box.classList.toggle('done', G.complete);
     const chal = (DEMOS.find(d => d.id === G.id) || {}).challenge;
-    box.innerHTML = `<div class="goals-h"><b>${G.complete ? (chal ? '🏆 Challenge solved' : '🎉 Lesson complete') : first ? '👋 Start here' : chal ? '⭐ Challenge goals' : '🎯 Your goals'}</b><span>${k} / ${n}</span></div>
+    box.innerHTML = `<div class="goals-h"><b>${G.complete ? ic('circle-check') + (chal ? 'Challenge solved' : 'Lesson complete') : first ? ic('flag') + 'Start here' : chal ? ic('star') + 'Challenge goals' : ic('target') + 'Goals'}</b><span>${k} / ${n}</span></div>
       ${first ? '<p class="small">New to PinSketch? Do these steps on the circuit. Each one ticks itself when you get it right.</p>' : ''}
-      <ol>${G.goals.map((g, i) => `<li class="${G.done.has(i) ? 'ok' : i === cur ? 'cur' : ''}"><span class="gk">${G.done.has(i) ? '✓' : i + 1}</span><span>${esc(g.text)}</span></li>`).join('')}</ol>
-      <div class="goals-f">${G.complete && typeof computeProgress === 'function' ? '<a class="linkbtn" href="progress.html">🏅 See your progress and badges</a>' : ''}${k ? '<button class="linkbtn" id="goalReset">↺ Start the goals again</button>' : ''}</div>`;
+      <ol>${G.goals.map((g, i) => `<li class="${G.done.has(i) ? 'ok' : i === cur ? 'cur' : ''}"><span class="gk">${G.done.has(i) ? ic('check') : i + 1}</span><span>${esc(g.text)}</span></li>`).join('')}</ol>
+      <div class="goals-f">${G.complete && typeof computeProgress === 'function' ? `<a class="linkbtn" href="progress.html">${ic('award', 'sm')}See your progress and badges</a>` : ''}${k ? `<button class="linkbtn" id="goalReset">${ic('rotate-ccw', 'sm')}Start the goals again</button>` : ''}</div>`;
     chip.style.display = '';
     chip.classList.toggle('done', G.complete);
-    chip.innerHTML = G.complete ? '🎉 Done' : `🎯 ${k}/${n}<span>${esc(G.goals[cur].text.split('.')[0])}</span>`;
+    chip.innerHTML = G.complete ? `${ic('circle-check')}Done` : `${ic('target')}${k}/${n}<span>${esc(G.goals[cur].text.split('.')[0])}</span>`;
   }
 
   /* ======================= pointer handling ======================= */
@@ -1151,14 +1154,14 @@ class App {
     const notes = [];
     if (code) notes.push('This circuit has Arduino code. Whoever opens it sees the code first and decides when to run it.');
     if (/^file:/.test(location.href)) notes.push('You opened PinSketch from a file on this computer, so this link only works here. Share from https://pinsketch.github.io/ to send it to others.');
-    else if (url.length > 6000) notes.push('This link is long. If a chat app cuts it off, use 💾 Save and send the file instead.');
+    else if (url.length > 6000) notes.push('This link is long. If a chat app cuts it off, use Save and send the file instead.');
     $('#shareNote').textContent = notes.join(' ');
     $('#shareBox').classList.add('open');
     const inp = $('#shareUrl'); inp.focus(); inp.select();
     track('share_create', { lesson: this.demoId, len: url.length, code });
   }
   copyShare() {
-    const inp = $('#shareUrl'), url = inp.value, done = () => this.toast('📋 Link copied. Paste it in a chat or email.');
+    const inp = $('#shareUrl'), url = inp.value, done = () => this.toast('Link copied. Paste it in a chat or email.', 'copy');
     const fallback = () => { inp.focus(); inp.select(); try { document.execCommand('copy'); done(); } catch (e) { this.toast('Select the link and copy it (Ctrl+C).'); } };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback); else fallback();
   }
@@ -1167,7 +1170,7 @@ class App {
     let r;
     try { r = decodeShare(code); } catch (err) {
       clearHash();
-      setTimeout(() => this.showNotice(`<b>⚠ This share link doesn't work.</b> ${esc(err.message)}. Ask the sender to copy the whole link again.`), 50);
+      setTimeout(() => this.showNotice(`${ic('triangle-alert')} <b>This share link doesn't work.</b> ${esc(err.message)}. Ask the sender to copy the whole link again.`), 50);
       track('share_open', { ok: false });
       return false;
     }
@@ -1186,9 +1189,9 @@ class App {
     requestAnimationFrame(() => this.fit());
     if (this.adv) this.refreshBoardSel();
     clearHash();
-    this.showNotice('<b>📩 You opened a shared circuit.</b> This is your own copy: your changes do not affect the sender.'
-      + (this.untrustedCode ? '<br>⚠ It contains <b>Arduino code</b>, which runs in your browser. It will not start by itself: read it in <b>💻 Code</b> first, then press <b>▶ Run code</b>.' : '')
-      + (had ? '<br>Your previous circuit is one <b>↶ Undo</b> away.' : ''));
+    this.showNotice('<b>You opened a shared circuit.</b> This is your own copy: your changes do not affect the sender.'
+      + (this.untrustedCode ? '<br>It contains <b>Arduino code</b>, which runs in your browser. It will not start by itself: read it in the <b>Code</b> tab first, then press <b>Run code</b>.' : '')
+      + (had ? '<br>Your previous circuit is one <b>Undo</b> away.' : ''));
     track('share_open', { ok: true, lesson: this.demoId, code: this.untrustedCode });
     return true;
   }
@@ -1226,22 +1229,22 @@ class App {
     if (d) {
       const v = typeof VIDEOS !== 'undefined' && VIDEOS.find(x => x.id === d.id);
       const subs = typeof Subs !== 'undefined';
-      el.innerHTML = (v ? `<div class="lvid"><div class="lvid-h"><span>🎬 Video tutorial · ${esc(v.dur)}</span>${subs ? Subs.button() : ''}</div>
+      el.innerHTML = (v ? `<div class="lvid"><div class="lvid-h"><span>${ic('circle-play')}Video tutorial · ${esc(v.dur)}</span>${subs ? Subs.button() : ''}</div>
         <video controls preload="none" playsinline poster="videos/${v.id}.jpg" src="videos/${v.id}.mp4"></video></div>` : '') + d.info;
       if (v && subs) { Subs.attach(el.querySelector('video'), v.id); el.querySelectorAll('[data-subs-toggle]').forEach(b => Subs.label(b)); }
       return;
     }
     el.innerHTML = this.adv ? `<h3>Advanced lab</h3>
       <p>Build real circuits on a <b>breadboard</b> with 74HC logic chips, DIP switches, LEDs, displays and microcontrollers.</p>
-      <ul><li>Open <b>🎓 Demos</b> for the 2-bit and 4-bit adders, a BCD decoder, an SR latch, Arduino sketches and ESP8266 Wi-Fi projects.</li>
+      <ul><li>Open <b>Lessons</b> for the 2-bit and 4-bit adders, a BCD decoder, an SR latch, Arduino sketches and ESP8266 Wi-Fi projects.</li>
       <li>Hover over breadboard holes to see which ones are connected.</li>
-      <li>Add an <b>Arduino UNO</b> or <b>ESP8266</b> from Parts, select it, and write code in the <b>💻 Code</b> tab.</li></ul>`
+      <li>Add an <b>Arduino UNO</b> or <b>ESP8266</b> from Parts, select it, and write code in the <b>Code</b> tab.</li></ul>`
       : `<h3>Beginner lab</h3>
       <p>Learn electricity and digital logic step by step.</p>
-      <ul><li>Open <b>🎓 Demos</b> and work through them in order.</li>
-      <li>Drag parts from <b>🧩 Parts</b>: batteries, bulbs, switches, gates, an LCD…</li>
+      <ul><li>Open <b>Lessons</b> and work through them in order.</li>
+      <li>Drag parts from <b>Parts</b>: batteries, bulbs, switches, gates, an LCD.</li>
       <li>Drag from one pin to another to draw a wire.</li>
-      <li>Use the <b>🔢 Truth table</b> tab to check your logic circuits.</li></ul>`;
+      <li>Use the <b>Truth table</b> tab to check your logic circuits.</li></ul>`;
   }
 
   renderProps() {
@@ -1253,7 +1256,7 @@ class App {
       el.innerHTML = `<h3>Wire</h3><p class="small">${w.pts.length - 2} bend point(s)</p>
         <div class="prow"><label>Color</label><div class="swatches">${WIRE_COLORS.map(c => `<button class="sw ${c === w.color ? 'active' : ''}" data-wc="${c}" style="background:${c}"></button>`).join('')}</div></div>
         <div class="prow"><label>Signal</label><div>${stateText(this.solver.vals.get(this.solver.uf.find(pkey(...w.pts[0]))))}</div></div>
-        <button class="tbtn danger" id="pDel">🗑 Delete wire</button>`;
+        <button class="tbtn danger" id="pDel">${ic('trash-2')}Delete wire</button>`;
       el.querySelectorAll('[data-wc]').forEach(b => b.addEventListener('click', () => this.setWireColor(b.dataset.wc)));
       $('#pDel').addEventListener('click', () => this.deleteSel());
       return;
@@ -1268,9 +1271,9 @@ class App {
       else h += `<input type="text" value="${esc(v)}" data-prop="${p.key}" maxlength="40">`;
       h += '</div>';
     }
-    h += this.edit ? `<div class="btnrow">${d.isBoard ? '' : '<button class="tbtn" id="pRot">⟳ Rotate</button>'}<button class="tbtn" id="pDup">⧉ Duplicate</button><button class="tbtn danger" id="pDel">🗑 Delete</button></div>`
-      : `<p class="small muted">👆 Play mode. Turn on <b>✏️ Edit mode</b> (E) to move, rotate or delete this part.</p>`;
-    if (d.mcu) h += `<div class="btnrow"><button class="tbtn run" id="pRun">▶ Run</button><button class="tbtn stop" id="pStop">■ Stop</button><button class="tbtn" id="pCode">💻 Edit code</button></div>`;
+    h += this.edit ? `<div class="btnrow">${d.isBoard ? '' : `<button class="tbtn" id="pRot">${ic('rotate-cw')}Rotate</button>`}<button class="tbtn" id="pDup">${ic('copy-plus')}Duplicate</button><button class="tbtn danger" id="pDel">${ic('trash-2')}Delete</button></div>`
+      : `<p class="small muted">Play mode. Turn on <b>Edit mode</b> (E) to move, rotate or delete this part.</p>`;
+    if (d.mcu) h += `<div class="btnrow"><button class="tbtn run" id="pRun">${ic('play')}Run</button><button class="tbtn stop" id="pStop">${ic('square')}Stop</button><button class="tbtn" id="pCode">${ic('code')}Edit code</button></div>`;
     if (pinsOf(c).length && pinsOf(c).length <= 40) h += `<h4>Pins</h4><table class="pins" id="pinTable"></table>`;
     el.innerHTML = h;
     el.querySelectorAll('[data-prop]').forEach(inp => {
@@ -1397,18 +1400,18 @@ class App {
   /* ---- ESP8266 virtual browser ---- */
   browserServer(mcu, server) {
     if (!this.adv) return;
-    if (!server) { if (this.webMcu === mcu) { this.webMcu = null; const fr = $('#browser'); if (fr) fr.srcdoc = this.browserMsg('Server stopped', 'The ESP8266 is not running.'); $('#wifiState').textContent = '📵'; } return; }
+    if (!server) { if (this.webMcu === mcu) { this.webMcu = null; const fr = $('#browser'); if (fr) fr.srcdoc = this.browserMsg('Server stopped', 'The ESP8266 is not running.'); $('#wifiState').classList.add('off'); } return; }
     this.webMcu = mcu;
     const api = mcu.c.st.wifi;
     if (server.started && api) {
       const ip = '192.168.1.' + (40 + (parseInt(mcu.c.id.slice(1)) % 50));
       $('#url').value = 'http://' + ip + '/';
-      $('#wifiState').textContent = '📶';
+      $('#wifiState').classList.remove('off');
       if (!mcu._navigated) { mcu._navigated = true; setTimeout(() => this.navigate('/'), 200); }
     }
   }
   browserMsg(t, s) {
-    return `<html><body style="font-family:system-ui,sans-serif;background:#f8fafc;color:#334155;display:flex;align-items:center;justify-content:center;height:90vh;text-align:center"><div><div style="font-size:40px">🌐</div><h3>${esc(t)}</h3><p>${esc(s)}</p></div></body></html>`;
+    return `<html><body style="font-family:system-ui,sans-serif;background:#f8fafc;color:#334155;display:flex;align-items:center;justify-content:center;height:90vh;text-align:center"><div><div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8">Virtual browser</div><h3>${esc(t)}</h3><p>${esc(s)}</p></div></body></html>`;
   }
   async navigate(url) {
     const fr = $('#browser'); if (!fr) return;
