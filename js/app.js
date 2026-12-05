@@ -787,6 +787,7 @@ class App {
     if (!w) return;
     this.dirty = true; this.solve();
     this.renderWire(w); this.changed();
+    track('first_wire', { lesson: this.demoId }, { once: true });
   }
   cancelWire() { this.drag = null; this.layTop.querySelectorAll('.preview').forEach(e => e.remove()); }
   renderPreview() {
@@ -881,6 +882,7 @@ class App {
     this.dirty = true; this.solve();
     this.renderComp(c); this.select({ comp: c }); this.changed();
     if (d.mcu && this.adv) { this.refreshBoardSel(); }
+    track('part_add', { part: type, lesson: this.demoId });
     return c;
   }
   addPartAtCenter(type) {
@@ -968,6 +970,7 @@ class App {
       const d = DEMOS.find(x => x.id === id); if (!d) return;
       this.circ.load(buildDemo(d).toJSON());
       this.demoId = id; this.showLesson(d);
+      track('lesson_open', { lesson: id, initial: !!initial });
     }
     this.select(null); this.renderAll(); this.saveSoon();
     requestAnimationFrame(() => this.fit());
@@ -987,6 +990,7 @@ class App {
     a.href = URL.createObjectURL(blob); a.download = (this.demoId || 'circuit') + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    track('file_save', { lesson: this.demoId, parts: this.circ.comps.length });
   }
   importFile(e) {
     const f = e.target.files[0]; if (!f) return;
@@ -1000,6 +1004,7 @@ class App {
         this.circ.load(circ); this.demoId = null; this.showLesson(null);
         this.select(null); this.renderAll(); this.saveSoon(); this.fit();
         if (this.adv) this.refreshBoardSel();
+        track('file_open', { parts: circ.comps.length });
       } catch (err) { alert('Could not open file: ' + err.message); }
     };
     rd.readAsText(f);
@@ -1139,6 +1144,7 @@ class App {
     this.mcus.set(c.id, m);
     m.start();
     this.dirty = true;
+    track('board_run', { board: c.type, lesson: this.demoId });
   }
   stopBoard(c) {
     if (!c) return;

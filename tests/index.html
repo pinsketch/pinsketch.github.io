@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PinSketch · Tests</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  #sum { margin: 0 0 16px; font-weight: 600; }
+  .ok { color: #4ade80; } .bad { color: #f87171; }
+  li { list-style: none; padding: 2px 0; }
+  li small { color: #94a3b8; }
+  li pre { margin: 2px 0 6px 20px; white-space: pre-wrap; color: #fca5a5; }
+  label { color: #94a3b8; }
+</style>
+</head>
+<body>
+<h1>PinSketch tests</h1>
+<p id="sum">Running…</p>
+<label><input type="checkbox" id="onlyFail"> show failures only</label>
+<ul id="list"></ul>
+<script src="../js/core.js"></script>
+<script src="../js/parts.js"></script>
+<script src="../js/mcu.js"></script>
+<script src="../js/demos.js"></script>
+<script src="harness.js"></script>
+<script src="specs.js"></script>
+<script>
+  setTimeout(function () {
+    var list = document.getElementById('list'), t0 = Date.now();
+    var res = runTests(function (r) {
+      var li = document.createElement('li');
+      li.className = r.ok ? 'pass' : 'fail';
+      li.innerHTML = '<span class="' + (r.ok ? 'ok">✔' : 'bad">✘') + '</span> ' + esc(r.name) + ' <small>' + r.ms + ' ms</small>' +
+        (r.ok ? '' : '<pre>' + esc(r.error) + '</pre>');
+      list.appendChild(li);
+    });
+    var bad = res.filter(function (r) { return !r.ok; }).length;
+    var sum = document.getElementById('sum');
+    sum.className = bad ? 'bad' : 'ok';
+    sum.textContent = (bad ? bad + ' failed, ' : 'All passed: ') + (res.length - bad) + ' / ' + res.length + ' passed in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s';
+    document.title = (bad ? '✘ ' : '✔ ') + 'PinSketch tests';
+    document.getElementById('onlyFail').onchange = function () {
+      var hide = this.checked;
+      document.querySelectorAll('li.pass').forEach(function (li) { li.style.display = hide ? 'none' : ''; });
+    };
+  }, 0);
+</script>
+</body>
+</html>
