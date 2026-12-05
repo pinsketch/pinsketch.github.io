@@ -19,6 +19,7 @@
       <a class="lnk active" href="tutorials.html">Tutorials</a>
       <a class="lnk" href="progress.html">Progress</a>
       <div class="grow"></div>
+      <button class="tbtn acctbtn" data-account></button>
       <button class="tbtn icon themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light"><svg class="i"><use href="#i-sun"/></svg></span><span class="th-dark"><svg class="i"><use href="#i-moon"/></svg></span></button>
     </nav>
   </header>
@@ -41,12 +42,13 @@
 
   <footer class="lp-foot noprint"><div class="wrap">
     <span>© 2026 DevSolAi. All rights reserved.</span>
-    <span>Runs entirely in your browser · works offline · <a href="THIRD-PARTY-NOTICES.md">Third-party notices</a></span>
+    <span>Runs in your browser · works offline · <a href="privacy.html">Privacy</a> · <a href="THIRD-PARTY-NOTICES.md">Third-party notices</a></span>
   </div></footer>
 
 <script src="js/videos.js"></script>
 <script src="js/subs.js"></script>
 <script src="js/analytics.js"></script>
+<script src="js/account.js"></script>
 <script>
   (function () {
     var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PinSketch · My progress</title>
-<meta name="description" content="Your PinSketch lessons, goals and badges. Saved in this browser, no account needed.">
+<meta name="description" content="Your PinSketch lessons, goals and badges. Saved in this browser, or in your account when you sign in.">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 <script src="js/theme.js"></script>
@@ -19,6 +19,7 @@
       <a class="lnk" href="tutorials.html">Tutorials</a>
       <a class="lnk active" href="progress.html">Progress</a>
       <div class="grow"></div>
+      <button class="tbtn acctbtn" data-account></button>
       <button class="tbtn icon themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light"><svg class="i"><use href="#i-sun"/></svg></span><span class="th-dark"><svg class="i"><use href="#i-moon"/></svg></span></button>
     </nav>
   </header>
@@ -29,7 +30,7 @@
     <header class="pg-head">
       <div>
         <h1>My progress</h1>
-        <p class="lead noprint">Saved in this browser on this device. No account needed. To continue on another device, use <b>Move my progress</b> below.</p>
+        <p class="lead noprint" id="pgLead">Saved in this browser on this device. No account needed. To continue on another device, use <b>Move my progress</b> below.</p>
         <p class="printonly" id="printLine"></p>
       </div>
       <label class="pg-name noprint">Your name <span class="muted small">(for the printout, stays on this device)</span>
@@ -62,7 +63,7 @@
 
   <footer class="lp-foot noprint"><div class="wrap">
     <span>© 2026 DevSolAi. All rights reserved.</span>
-    <span>Runs entirely in your browser · works offline · <a href="THIRD-PARTY-NOTICES.md">Third-party notices</a></span>
+    <span>Runs in your browser · works offline · <a href="privacy.html">Privacy</a> · <a href="THIRD-PARTY-NOTICES.md">Third-party notices</a></span>
   </div></footer>
 
 <script src="js/core.js"></script>
@@ -73,6 +74,7 @@
 <script src="js/challenges.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/analytics.js"></script>
+<script src="js/account.js"></script>
 <script src="js/progress-page.js"></script>
 </body>
 </html>

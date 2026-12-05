@@ -39,6 +39,10 @@ Phase 0 follow-ups (all done):
 - Dropped by owner: syllabus practicals. Later: short clips for social media.
 - Next: practicals matched to local syllabi (DAE/FSc/BS digital logic labs), Urdu subtitles, short clips from the video maker.
 
-**Phase 3 — backend only after real usage**: Supabase accounts, cloud save, teacher classrooms, submissions graded by goal checks.
+**Phase 3 — accounts and classrooms (started Dec 2026, branch `phase3/accounts`)**
+Owner decisions: sign-in with Google + email/password; anyone can mark themselves a teacher; classes are private, students join with a code.
+- Step 0 (owner, done): Google OAuth client (Google Auth Platform, app published, no logo so no brand review yet), Supabase Google + Email providers on, Confirm email on, Site URL and redirect URLs set. Email goes through the owner's Gmail (app password, smtp.gmail.com:465, ~500/day) until there is a domain; then switch to Resend/Brevo/SES in Supabase SMTP settings (no code change). Templates in SETUP-AUTH.md part D. Steps in `supabase/SETUP-AUTH.md`.
+- Step 1 (built): `supabase/phase3.sql` (profiles, progress, circuits; RLS: own rows only; `delete_my_account()`), `js/account.js`, "My circuits" dialog in the editor, sign-in button on every page, `privacy.html`. Progress stays in localStorage and is merged with the account copy (`planProgressSync`, tested); `pinsketch-goals-owner` stops one student's progress landing in the next student's account on a shared computer; sign-out clears the browser copy. Circuits from the account still go through `sanitizeCircuit()` and keep their `untrusted` flag.
+- Next: step 2 classes + join codes (teacher policies on profiles/progress), step 3 assignments graded by goal checks, step 4 teacher dashboard. Submit the Google app for verification once `privacy.html` is live with a contact address.
 
 **Phase 4 — money**: classroom/institution licences first, then Pro.

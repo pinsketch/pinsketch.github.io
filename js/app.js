@@ -98,6 +98,7 @@ class App {
       </nav>
       <div class="grow"></div>
       <span id="simStatus" class="simstatus">Live simulation</span>
+      ${typeof Account !== 'undefined' && Account ? '<button class="tbtn acctbtn" data-account></button>' : ''}
       <button class="tbtn icon themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light">${ic('sun')}</span><span class="th-dark">${ic('moon')}</span></button>
       ${typeof computeProgress === 'function' ? `<a class="tbtn plink" href="progress.html" title="My progress and badges">${ic('award')}<span class="tl-txt">Progress</span></a>` : ''}
       <a class="tbtn tlink" href="tutorials.html">${T('clapperboard', 'Tutorials')}</a>
@@ -110,9 +111,9 @@ class App {
       <button class="tbtn icon" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${ic('undo-2')}</button>
       <button class="tbtn icon" data-cmd="redo" title="Redo (Ctrl+Y)" aria-label="Redo">${ic('redo-2')}</button>
       <span class="sep"></span>
-      <button class="tbtn" data-cmd="rotate" title="Rotate selected (R)">${T('rotate-cw', 'Rotate')}</button>
-      <button class="tbtn" data-cmd="delete" title="Delete selected (Del)">${T('trash-2', 'Delete')}</button>
-      <button class="tbtn" data-cmd="clear" title="Remove everything">${T('eraser', 'Clear')}</button>
+      <button class="tbtn lbl-wide" data-cmd="rotate" title="Rotate selected (R)" aria-label="Rotate">${T('rotate-cw', 'Rotate')}</button>
+      <button class="tbtn lbl-wide" data-cmd="delete" title="Delete selected (Del)" aria-label="Delete">${T('trash-2', 'Delete')}</button>
+      <button class="tbtn lbl-wide" data-cmd="clear" title="Remove everything" aria-label="Clear">${T('eraser', 'Clear')}</button>
       <span class="sep"></span>
       <span class="lbl">Wire</span><div class="swatches" id="swatches">${WIRE_COLORS.map(c => `<button class="sw" data-color="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>
       <label class="chk" title="Color wires by logic level: red = HIGH, blue = LOW"><input type="checkbox" id="chkLevels" ${this.showLevels ? 'checked' : ''}> Signals</label>
@@ -122,11 +123,12 @@ class App {
       <button class="tbtn icon" data-cmd="zoomout" title="Zoom out" aria-label="Zoom out">${ic('minus')}</button>
       <span id="zoomLbl" class="lbl zl">100%</span>
       <button class="tbtn icon" data-cmd="zoomin" title="Zoom in" aria-label="Zoom in">${ic('plus')}</button>
-      <button class="tbtn" data-cmd="fit" title="Fit circuit to screen (F)">${T('maximize', 'Fit')}</button>
+      <button class="tbtn lbl-wide" data-cmd="fit" title="Fit circuit to screen (F)" aria-label="Fit">${T('maximize', 'Fit')}</button>
       <span class="sep"></span>
-      <button class="tbtn" data-cmd="export" title="Download circuit as a file (Ctrl+S)">${T('save', 'Save')}</button>
-      <button class="tbtn" data-cmd="import" title="Open a circuit file">${T('folder-open', 'Open')}</button>
-      ${typeof encodeShare === 'function' ? `<button class="tbtn" data-cmd="share" title="Copy a link to this circuit">${T('share-2', 'Share')}</button>` : ''}
+      <button class="tbtn lbl-mid" data-cmd="export" title="Download circuit as a file (Ctrl+S)" aria-label="Save">${T('save', 'Save')}</button>
+      <button class="tbtn lbl-mid" data-cmd="import" title="Open a circuit file" aria-label="Open">${T('folder-open', 'Open')}</button>
+      ${typeof Account !== 'undefined' && Account ? `<button class="tbtn lbl-mid" data-cmd="cloud" title="My circuits: saved to your account" aria-label="My circuits">${T('cloud', 'My circuits')}</button>` : ''}
+      ${typeof encodeShare === 'function' ? `<button class="tbtn lbl-mid" data-cmd="share" title="Copy a link to this circuit" aria-label="Share">${T('share-2', 'Share')}</button>` : ''}
       ${adv ? `<span class="sep"></span><button class="tbtn run" data-cmd="runall" title="Upload and run code on all boards">${T('play', 'Run code')}</button><button class="tbtn stop icon" data-cmd="stopall" title="Stop all boards" aria-label="Stop">${ic('square')}</button>` : ''}
       <div class="grow"></div>
       <button class="tbtn mobile-only" id="btnRight"></button>
@@ -223,6 +225,15 @@ class App {
       <div class="sharerow"><input id="shareUrl" class="search" readonly aria-label="Share link"><button class="tbtn run" id="btnCopy">${ic('copy')}Copy</button></div>
       <div class="btnrow"><a class="tbtn" id="btnWhatsApp" target="_blank" rel="noopener">${ic('message-circle')}WhatsApp</a><button class="tbtn" id="btnNativeShare" hidden>${ic('external-link')}Share</button></div>
       <p class="small muted" id="shareNote"></p>
+    </div></div>
+    <div class="modal" id="cloudBox"><div class="modalbox cloudbox">
+      <button class="tbtn icon close" id="cloudClose" aria-label="Close">${ic('x')}</button>
+      <h2>${ic('cloud')}My circuits</h2>
+      <p class="small muted">Circuits saved here are kept in your account. Open them on any computer or phone after signing in.</p>
+      <form class="sharerow" id="cloudForm"><input id="cloudTitle" class="field" maxlength="80" placeholder="Name this circuit" aria-label="Circuit name" required>
+        <button class="tbtn run" type="submit" id="cloudSave">${ic('save')}Save</button><button class="tbtn" type="button" id="cloudSaveNew" hidden>${ic('copy-plus')}Save as new</button></form>
+      <p class="small muted" id="cloudMsg" aria-live="polite"></p>
+      <div id="cloudList" class="cloudlist"></div>
     </div></div>`;
     this.svg = $('#svg'); this.vp = $('#vp');
     this.layBottom = $('#layBottom'); this.layComps = $('#layComps'); this.layWires = $('#layWires');
@@ -329,6 +340,7 @@ class App {
     $('#shareClose').addEventListener('click', () => shareBox.classList.remove('open'));
     shareBox.addEventListener('click', e => { if (e.target === shareBox) shareBox.classList.remove('open'); });
     $('#btnCopy').addEventListener('click', () => this.copyShare());
+    if (typeof Account !== 'undefined' && Account) this.wireAccount();
     $('#btnNativeShare').addEventListener('click', () => { navigator.share({ title: 'PinSketch circuit', url: $('#shareUrl').value }).catch(() => { /* cancelled */ }); });
     // hints: click one to select the part it is about; the x hides it
     this.banner.addEventListener('click', e => {
@@ -430,13 +442,14 @@ class App {
         if (!confirm('Remove all parts and wires?')) return;
         this.pushUndo(); this.stopAll(); this.circ.load({ comps: [], wires: [] });
         if (this.adv) this.circ.addComp('breadboard', 0, 0, { cols: 30 });
-        this.demoId = null; this.select(null); this.renderAll(); this.changed(); break;
+        this.demoId = null; this.cloud = null; this.select(null); this.renderAll(); this.changed(); break;
       case 'zoomin': this.zoomAt(1.25); break;
       case 'zoomout': this.zoomAt(0.8); break;
       case 'fit': this.fit(); break;
       case 'export': this.exportFile(); break;
       case 'import': $('#fileIn').click(); break;
       case 'share': this.openShare(); break;
+      case 'cloud': this.openCloud(); break;
       case 'runall': this.runAll(); break;
       case 'stopall': this.stopAll(); break;
     }
@@ -711,8 +724,9 @@ class App {
     if (!this.goals) return;
     const st = this.goalStore(); st[this.goals.id] = [...this.goals.done];
     try { localStorage.setItem('pinsketch-goals', JSON.stringify(st)); } catch (e) { /* ignore */ }
+    if (typeof Account !== 'undefined' && Account) Account.pushProgress();
   }
-  resetGoals() { if (!this.goals) return; this.goals = new GoalTracker(this.goals.id, []); this.saveGoals(); this._goalSolve = -1; this.renderGoals(); this.buildDemoList(); }
+  resetGoals() { if (!this.goals) return; this.goals = new GoalTracker(this.goals.id, []); this.saveGoals(); if (typeof Account !== 'undefined' && Account) Account.pushProgress({ reset: this.goals.id }); this._goalSolve = -1; this.renderGoals(); this.buildDemoList(); }
   checkGoals(now) {
     const G = this.goals;
     // re-check after every change; while a board runs, also on a timer (goals like "stays on" need time to pass)
@@ -997,7 +1011,7 @@ class App {
     if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); this.deleteSel(); }
     else if (k === 'e' || k === 'E') this.setEdit(!this.edit);
     else if (k === 'r' || k === 'R') this.rotateSel();
-    else if (k === 'Escape') { if (this.drag && this.drag.type === 'wire') this.cancelWire(); else this.select(null); $('#help').classList.remove('open'); $('#shareBox').classList.remove('open'); this.drawer(null); }
+    else if (k === 'Escape') { if (this.drag && this.drag.type === 'wire') this.cancelWire(); else this.select(null); $('#help').classList.remove('open'); $('#shareBox').classList.remove('open'); const cb = $('#cloudBox'); if (cb) cb.classList.remove('open'); this.drawer(null); }
     else if (k === '+' || k === '=') this.zoomAt(1.2);
     else if (k === '-') this.zoomAt(0.83);
     else if (k === 'f' || k === 'F') this.fit();
@@ -1121,6 +1135,7 @@ class App {
       const d = DEMOS.find(x => x.id === id); if (!d) return;
       this.circ.load(buildDemo(d).toJSON());
       this.demoId = id; this.showLesson(d);
+      this.cloud = null;
       track('lesson_open', { lesson: id, initial: !!initial });
     }
     this.select(null); this.renderAll(); this.saveSoon();
@@ -1143,6 +1158,106 @@ class App {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     track('file_save', { lesson: this.demoId, parts: this.circ.comps.length });
   }
+  /* ---- account: progress sync and "My circuits" ---- */
+  wireAccount() {
+    Account.refresh();
+    const box = $('#cloudBox');
+    $('#cloudClose').addEventListener('click', () => box.classList.remove('open'));
+    box.addEventListener('click', e => {
+      if (e.target === box) return box.classList.remove('open');
+      const o = e.target.closest('[data-open]'); if (o) return this.openCloudCircuit(o.dataset.open, o);
+      const d = e.target.closest('[data-del]'); if (d) return this.deleteCloudCircuit(d.dataset.del, d.dataset.title);
+    });
+    $('#cloudForm').addEventListener('submit', e => { e.preventDefault(); this.saveCloud(false); });
+    $('#cloudSaveNew').addEventListener('click', () => this.saveCloud(true));
+    Account.on(what => {
+      if (what === 'progress') { // the account had goals this browser did not
+        if (this.goals) { const now = this.goalStore()[this.goals.id] || []; if (now.length !== this.goals.done.size) this.setGoals(this.goals.id); }
+        this.buildDemoList();
+      }
+      if (what === 'auth' && !Account.signedIn) { this.cloud = null; box.classList.remove('open'); }
+    });
+  }
+  cloudData() { return { v: 1, circuit: this.circ.toJSON(), untrusted: this.untrustedCode || undefined }; }
+  openCloud() {
+    if (!Account.require('Sign in to save circuits to your account and open them on any device.')) return;
+    const d = this.demoId && DEMOS.find(x => x.id === this.demoId);
+    $('#cloudTitle').value = this.cloud ? this.cloud.title : d ? d.title.replace(/^\d+\.\s*/, '') : '';
+    $('#cloudSaveNew').hidden = !this.cloud;
+    $('#cloudSave').innerHTML = ic('save') + (this.cloud ? 'Save changes' : 'Save');
+    $('#cloudMsg').textContent = '';
+    $('#cloudBox').classList.add('open');
+    this.listCloud();
+    track('cloud_open', { lesson: this.demoId });
+  }
+  async listCloud() {
+    const el = $('#cloudList');
+    el.innerHTML = `<p class="small muted">${ic('hourglass')} Loading your circuits…</p>`;
+    try {
+      const rows = await Account.circuits.list(this.level);
+      const other = this.adv ? 'Beginner' : 'Advanced';
+      const lessonName = id => { const d = id && DEMOS.find(x => x.id === id); return d ? d.title : ''; };
+      const when = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      el.innerHTML = (rows.length ? rows.map(r => `<div class="cl-item${this.cloud && this.cloud.id === r.id ? ' cur' : ''}">
+          <div class="cl-main"><b>${esc(r.title)}</b><span class="muted small">${esc([lessonName(r.lesson), when(r.updated_at)].filter(Boolean).join(' · '))}</span></div>
+          <button class="tbtn" data-open="${esc(r.id)}">${ic('folder-open')}Open</button>
+          <button class="tbtn icon" data-del="${esc(r.id)}" data-title="${esc(r.title)}" title="Delete" aria-label="Delete ${esc(r.title)}">${ic('trash-2')}</button></div>`).join('')
+        : `<p class="small muted cl-empty">${ic('inbox')} No ${this.level} circuits saved yet. Name this one and press Save.</p>`)
+        + `<p class="small muted">Circuits from the ${other} lab are listed there.</p>`;
+    } catch (err) {
+      el.innerHTML = `<p class="small bad">${ic('triangle-alert')} ${esc(accountErrorText(err))}</p>`;
+    }
+  }
+  async saveCloud(asNew) {
+    const title = $('#cloudTitle').value.trim(), msg = $('#cloudMsg');
+    if (!title) { $('#cloudTitle').focus(); return; }
+    if (!this.circ.comps.length) { msg.textContent = 'Add some parts first, then save.'; return; }
+    const btn = asNew ? $('#cloudSaveNew') : $('#cloudSave');
+    btn.disabled = true; msg.textContent = 'Saving…';
+    try {
+      const id = asNew ? null : this.cloud && this.cloud.id;
+      const row = await Account.circuits.save({ id, title, level: this.level, lesson: this.demoId, data: this.cloudData() });
+      this.cloud = { id: row.id, title: row.title };
+      msg.textContent = '';
+      $('#cloudSaveNew').hidden = false; $('#cloudSave').innerHTML = ic('save') + 'Save changes';
+      this.toast(id ? 'Changes saved to your account' : 'Saved to your account', 'cloud');
+      track('cloud_save', { lesson: this.demoId, parts: this.circ.comps.length, update: !!id });
+      this.listCloud();
+    } catch (err) { msg.textContent = accountErrorText(err); }
+    btn.disabled = false;
+  }
+  async openCloudCircuit(id, btn) {
+    btn.disabled = true;
+    try {
+      const row = await Account.circuits.get(id);
+      const raw = row.data || {};
+      const circ = sanitizeCircuit(raw.circuit);
+      if (!circ || !Array.isArray(circ.comps)) throw new Error('This saved circuit is damaged.');
+      if (row.level !== this.level) { location.href = (row.level === 'advanced' ? 'advanced.html' : 'beginner.html'); return; }
+      this.pushUndo(); this.stopAll(true);
+      this.circ.load(circ);
+      const lesson = row.lesson && DEMOS.find(d => d.id === row.lesson && d.level === this.level);
+      this.demoId = lesson ? lesson.id : null;
+      this.untrustedCode = !!raw.untrusted && hasCode(circ);
+      this.showLesson(lesson || null);
+      this.cloud = { id: row.id, title: row.title };
+      this.select(null); this.renderAll(); this.saveSoon();
+      requestAnimationFrame(() => this.fit());
+      if (this.adv) this.refreshBoardSel();
+      $('#cloudBox').classList.remove('open');
+      this.toast(`Opened "${row.title}". Your previous circuit is one Undo away.`, 'folder-open');
+      track('cloud_load', { lesson: this.demoId });
+    } catch (err) { $('#cloudMsg').textContent = accountErrorText(err); btn.disabled = false; }
+  }
+  async deleteCloudCircuit(id, title) {
+    if (!confirm(`Delete "${title}" from your account?`)) return;
+    try {
+      await Account.circuits.remove(id);
+      if (this.cloud && this.cloud.id === id) { this.cloud = null; $('#cloudSaveNew').hidden = true; $('#cloudSave').innerHTML = ic('save') + 'Save'; }
+      this.listCloud();
+    } catch (err) { $('#cloudMsg').textContent = accountErrorText(err); }
+  }
+
   /* ---- share links ---- */
   shareUrl() { return location.href.split('#')[0] + '#c=' + encodeShare(this.level, this.circ.toJSON(), this.demoId); }
   openShare() {
@@ -1184,6 +1299,7 @@ class App {
     const lesson = r.lesson && DEMOS.find(d => d.id === r.lesson && d.level === this.level);
     this.demoId = lesson ? lesson.id : null;
     this.untrustedCode = hasCode(r.circuit);
+    this.cloud = null;
     this.showLesson(lesson || null);
     this.select(null); this.renderAll(); this.saveSoon();
     requestAnimationFrame(() => this.fit());
@@ -1213,6 +1329,7 @@ class App {
         this.pushUndo(); this.stopAll(true);
         this.circ.load(circ); this.demoId = null; this.showLesson(null);
         this.untrustedCode = typeof hasCode === 'function' && hasCode(circ);
+        this.cloud = null;
         this.select(null); this.renderAll(); this.saveSoon(); this.fit();
         if (this.adv) this.refreshBoardSel();
         track('file_open', { parts: circ.comps.length });

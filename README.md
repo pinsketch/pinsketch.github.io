@@ -19,6 +19,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - `js/share.js`: share links. The whole circuit is compressed into the link (`#c=...`), so no server is needed. Circuits from links and files are cleaned by `sanitizeCircuit()` before they load.
 - `js/challenges.js`: weekly "build it yourself" challenges (5 beginner, 6 advanced). They start with only labelled inputs and outputs; goals check what the circuit does with a truth-table check (`g.truth`), plus rule goals like "only NAND gates". `weeklyChallenge(level)` picks this week's one.
 - `js/progress.js`: progress and badges from the saved goals (`computeProgress`, `BADGES`, `earnedBadges`) and progress codes (`encodeProgress`/`decodeProgress`; loading merges, never removes). `js/progress-page.js` runs `progress.html`.
+- `js/account.js`: accounts (Google or email sign-in through Supabase), progress synced to the account, circuits saved to the account (`Account.circuits`). Loads `js/vendor/supabase.js` (supabase-js 2.120.0, MIT) only when needed. Tables and access rules: `supabase/phase3.sql`; one-time setup: `supabase/SETUP-AUTH.md`. `privacy.html` is the privacy policy.
 - `js/icons.js`: the interface icons (Lucide, ISC licence, see `THIRD-PARTY-NOTICES.md`), inserted into each page by script so they also work from `file://`. `icon('save')` returns an inline SVG. Regenerate with `tools/build_icons.py` (it holds the list of names).
 - `css/style.css`: one set of design tokens per theme (`--surface`, `--line`, `--text`, `--accent`…); components only use tokens.
 - `js/theme.js`: light/dark theme. Loaded in `<head>` on every page; the visitor's choice is remembered, otherwise the device setting is used. Light colors are one block at the end of `css/style.css`.
@@ -53,6 +54,6 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - Add a test in `tests/specs.js`. `Sim.demo(id)` builds a lesson; `find`, `set`, `press`, `dip`, `advance(ms)` and `lit` drive it.
 
 ## Analytics
-- `js/analytics.js` sends anonymous events (`page_view`, `lesson_open`, `first_wire`, `part_add`, `board_run`, `file_save`, `file_open`, `video_play`, `share_create`, `share_open`, `goal_done`, `lesson_complete`, `hint_shown`, `badge_earned`, `progress_export`, `progress_import`, `theme`) to Supabase. Only a random per-tab id is stored, never names or circuits.
+- `js/analytics.js` sends anonymous events (`page_view`, `lesson_open`, `first_wire`, `part_add`, `board_run`, `file_save`, `file_open`, `video_play`, `share_create`, `share_open`, `goal_done`, `lesson_complete`, `hint_shown`, `badge_earned`, `progress_export`, `progress_import`, `theme`, `account_start`, `account_signin`, `cloud_open`, `cloud_save`, `cloud_load`) to Supabase. Only a random per-tab id is stored, never names or circuits.
 - Setup: run `supabase/schema.sql` once in the Supabase SQL Editor, then put the project's **publishable (anon) key** in `ANALYTICS.key`. It is off until the key is set, on `localhost`/`file://` (add `?track=1` to test) and when Do Not Track is on.
 - Example queries (funnel, top lessons, phone vs computer) are at the bottom of `supabase/schema.sql`.
