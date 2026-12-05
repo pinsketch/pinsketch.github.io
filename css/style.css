@@ -318,3 +318,11 @@ body.landing { overflow: auto; background: radial-gradient(1200px 600px at 80% -
 .sharerow { display: flex; gap: 6px; margin-top: 10px; }
 .sharerow .search { font-family: var(--mono); font-size: 12px; }
 a.tbtn { text-decoration: none; display: inline-block; }
+
+/* ---------- phone drawers: close button and dimmed canvas behind ---------- */
+.tabs .drawer-x { margin-left: auto; color: var(--text); font-size: 16px; padding: 4px 12px; border: 0; }
+.drawershade { display: none; }
+@media (max-width: 900px) {
+  .tabs .drawer-x.mobile-only { display: block; }
+  .drawershade.show { display: block; position: absolute; inset: 0; z-index: 19; background: rgba(2, 6, 23, .55); }
+}
