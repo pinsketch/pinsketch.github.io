@@ -396,3 +396,36 @@ if (typeof __read === 'function' && typeof VIDEOS !== 'undefined') {
     }
   });
 }
+
+/* ============ accounts: progress sync ============ */
+test('account: signing in adds this browser\'s progress to the account', () => {
+  const r = planProgressSync({ 'b-simple': [0, 1] }, '', 'u1', { 'b-and': [0] });
+  assertEq(r, { store: { 'b-simple': [0, 1], 'b-and': [0] }, upload: true });
+});
+test('account: nothing is uploaded when the account already has it all', () => {
+  assertEq(planProgressSync({ 'b-and': [0] }, 'u1', 'u1', { 'b-simple': [0], 'b-and': [0] }), { store: { 'b-simple': [0], 'b-and': [0] }, upload: false });
+});
+test('account: another student\'s progress on a shared computer is not merged', () => {
+  assertEq(planProgressSync({ 'b-simple': [0, 1] }, 'someone-else', 'u1', { 'b-and': [0] }), { store: { 'b-and': [0] }, upload: false });
+});
+test('account: a reset lesson stays reset, a full reset replaces the account copy', () => {
+  assertEq(planProgressSync({ 'b-and': [0] }, 'u1', 'u1', { 'b-simple': [0, 1], 'b-and': [0] }, { reset: ['b-simple'] }).store, { 'b-and': [0] });
+  assertEq(planProgressSync({}, 'u1', 'u1', { 'b-simple': [0, 1] }, { replace: true }), { store: {}, upload: true });
+});
+test('account: junk from the server is cleaned, errors are explained in plain words', () => {
+  assertEq(planProgressSync({}, '', 'u1', { 'b-simple': [0, 99], nope: [1] }).store, { 'b-simple': [0] });
+  assertEq(planProgressSync({}, '', 'u1', null), { store: {}, upload: false });
+  assertEq(accountErrorText({ message: 'Invalid login credentials' }), 'Wrong email or password.');
+  assertEq(accountErrorText(new TypeError('Failed to fetch')), 'No connection to the sign-in service. Check your internet connection.');
+});
+if (typeof __read === 'function') {
+  test('account: every page with the account button loads account.js, after analytics.js', () => {
+    for (const f of ['index.html', 'beginner.html', 'advanced.html', 'tutorials.html', 'progress.html', 'privacy.html']) {
+      const h = __read(f), a = h.indexOf('js/analytics.js'), b = h.indexOf('js/account.js');
+      assert(a > 0 && b > a, f + ': account.js must load after analytics.js');
+      const app = h.indexOf('js/app.js'), pp = h.indexOf('js/progress-page.js');
+      if (app > 0) assert(b < app, f + ': account.js must load before app.js');
+      if (pp > 0) assert(b < pp, f + ': account.js must load before progress-page.js');
+    }
+  });
+}

@@ -67,10 +67,28 @@
     rd.readAsText(f); e.target.value = '';
   });
   $('#btnPrint').addEventListener('click', () => { render(); window.print(); });
+  const acct = () => (typeof Account !== 'undefined' && Account) && Account.signedIn;
   $('#btnReset').addEventListener('click', () => {
-    if (!confirm('Delete all lesson progress and badges saved on this device?\n\nTip: download a progress file first if you might want it back.')) return;
-    write(PROGRESS_KEY, {}); render(); msg('Progress on this device was reset.');
+    const q = acct() ? 'Delete all your lesson progress and badges, on this device and in your account?'
+      : 'Delete all lesson progress and badges saved on this device?\n\nTip: download a progress file first if you might want it back.';
+    if (!confirm(q)) return;
+    write(PROGRESS_KEY, {}); render();
+    if (acct()) { Account.pushProgress({ replace: true }); msg('Your progress was reset, here and in your account.'); } else msg('Progress on this device was reset.');
   });
+  // signed in: progress lives in the account; the page follows sync results
+  function accountView() {
+    const on = acct();
+    $('#pgLead').innerHTML = on
+      ? `Saved to your account (<b>${esc(Account.name())}</b>), so it follows you to any device where you sign in.`
+      : 'Saved in this browser on this device. <button class="linkbtn" data-account-open>Sign in</button> to keep it in an account and continue on any device, or use <b>Move my progress</b> below.';
+    $('#btnReset').textContent = on ? 'Reset all my progress' : 'Reset all my progress on this device';
+    if (on && !$('#pgName').value.trim()) $('#pgName').value = Account.name();
+  }
+  if (typeof Account !== 'undefined' && Account) {
+    Account.on(what => { if (what === 'progress') render(); if (what === 'auth') { accountView(); render(); } });
+    document.addEventListener('click', e => { if (e.target.closest('[data-account-open]')) Account.open(); });
+    accountView();
+  }
 
   // a progress link or file: show what it holds, add it only when the student agrees
   function offer(c, how) {
@@ -85,6 +103,7 @@
       <div class="btnrow"><button class="tbtn run" id="pgAdd">Add to my progress</button><button class="tbtn" id="pgNo">Not now</button></div>`;
     $('#pgAdd').onclick = () => {
       write(PROGRESS_KEY, merged);
+      if (acct()) Account.pushProgress();
       if (r.name && !$('#pgName').value.trim()) { $('#pgName').value = r.name; write('pinsketch-name', r.name); }
       box.hidden = true; render(); msg('Progress added.');
       track('progress_import', { how, lessons: incoming.all.complete });
