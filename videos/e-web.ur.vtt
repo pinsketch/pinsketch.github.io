@@ -1,0 +1,33 @@
+WEBVTT
+Kind: subtitles
+Language: ur
+
+00:00:00.180 --> 00:00:06.040 line:-3 position:42% size:70% align:center
+ایڈوانس سبق نمبر اٹھارہ: ESP8266 سے وائی فائی کے ذریعے LEDs کنٹرول کرنا۔
+
+00:00:07.000 --> 00:00:13.480 line:-3 position:42% size:70% align:center
+ESP8266 NodeMCU بورڈ پِن D1 اور D2 سے دو LEDs چلاتا ہے۔
+
+00:00:13.660 --> 00:00:17.012 line:-3 position:42% size:70% align:center
+اسکیچ وائی فائی سے جڑتا ہے اور ایک ویب سرور شروع کرتا ہے۔
+
+00:00:17.012 --> 00:00:20.540 line:-3 position:42% size:70% align:center
+ہر ویب ایڈریس کا ایک ہینڈلر فنکشن ہے جو ایک LED کو بدلتا ہے۔
+
+00:00:20.660 --> 00:00:21.507 line:-3 position:42% size:70% align:center
+رن دبائیں۔
+
+00:00:21.507 --> 00:00:25.740 line:-3 position:42% size:70% align:center
+سیریل ٹیب وائی فائی کنکشن اور IP ایڈریس دکھاتا ہے۔
+
+00:00:26.060 --> 00:00:27.498 line:-3 position:42% size:70% align:center
+وائی فائی ٹیب کھولیں۔
+
+00:00:27.498 --> 00:00:29.484 line:-3 position:42% size:70% align:center
+یہ اسی نیٹ ورک پر ایک فون ہے۔
+
+00:00:29.484 --> 00:00:34.620 line:-3 position:42% size:70% align:center
+پہلے red on، پھر green on دبائیں، اور کرنٹ ESP کی پِنوں سے LEDs تک جاتا ہے۔
+
+00:00:34.840 --> 00:00:37.920 line:-3 position:42% size:70% align:center
+یہ آپ کے اپنے انٹرنیٹ آف تھنگز پروجیکٹ کا آغاز ہے!

@@ -377,3 +377,22 @@ test('challenges: the 555 speed check reads the real parts', () => {
   sim.find('capacitor').props.uf = 47; sim.run();
   assert(Math.abs(astableHz(g) - 0.295) < 0.01, '47 µF ≈ 0.29 Hz, got ' + astableHz(g));
 });
+
+/* ============ Urdu subtitles (Node only: reads the files) ============ */
+if (typeof __read === 'function' && typeof VIDEOS !== 'undefined') {
+  const secs = t => { const [h, m, s] = t.split(':'); return +h * 3600 + +m * 60 + +s; };
+  test('subtitles: every tutorial video has a valid Urdu .vtt', () => {
+    for (const v of VIDEOS) {
+      const vtt = __read('videos/' + v.id + '.ur.vtt').replace(/\r\n/g, '\n'); // git on Windows may check out CRLF
+      assert(vtt.startsWith('WEBVTT'), v.id + ': not a WebVTT file');
+      const cues = [...vtt.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3}).*\n(.+)$/gm)];
+      assert(cues.length >= 4, v.id + ': only ' + cues.length + ' cues');
+      let last = 0;
+      for (const [, a, b, text] of cues) {
+        assert(secs(a) >= last - 0.001 && secs(b) > secs(a), `${v.id}: cue ${a} out of order`);
+        assert(/[\u0600-\u06FF]/.test(text), `${v.id}: cue without Urdu text: ${text}`);
+        last = secs(b);
+      }
+    }
+  });
+}

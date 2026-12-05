@@ -1,0 +1,42 @@
+WEBVTT
+Kind: subtitles
+Language: ur
+
+00:00:00.180 --> 00:00:04.780 line:-3 position:42% size:70% align:center
+ایڈوانس سبق نمبر چار: بنیادی لاجک گیٹس سے بنا دو بِٹ ایڈر۔
+
+00:00:05.700 --> 00:00:09.069 line:-3 position:42% size:70% align:center
+ہم تین چِپس استعمال کرتے ہیں: XOR، AND اور OR۔
+
+00:00:09.069 --> 00:00:11.340 line:-3 position:42% size:70% align:center
+ہر چِپ کو ریلز سے بجلی ملتی ہے۔
+
+00:00:11.600 --> 00:00:14.221 line:-3 position:42% size:70% align:center
+اب ان پٹ کی تاریں اور اندرونی کنکشن۔
+
+00:00:14.221 --> 00:00:18.080 line:-3 position:42% size:70% align:center
+بِٹ صفر ایک ہاف ایڈر ہے، اور بِٹ ایک ایک فُل ایڈر ہے۔
+
+00:00:18.220 --> 00:00:23.419 line:-3 position:42% size:70% align:center
+تین LEDs جواب دکھاتی ہیں: کیری، S1 اور S0۔
+
+00:00:23.419 --> 00:00:27.380 line:-3 position:42% size:70% align:center
+DIP سوئچز A1، A0، B1 اور B0 ہیں۔
+
+00:00:27.500 --> 00:00:29.603 line:-3 position:42% size:70% align:center
+A کو ایک ایک کریں، یعنی تین۔
+
+00:00:29.603 --> 00:00:31.931 line:-3 position:42% size:70% align:center
+پھر B کو ایک صفر کریں، یعنی دو۔
+
+00:00:31.931 --> 00:00:34.034 line:-3 position:42% size:70% align:center
+LEDs ایک صفر ایک دکھاتی ہیں۔
+
+00:00:34.034 --> 00:00:34.860 line:-3 position:42% size:70% align:center
+یہ پانچ ہے!
+
+00:00:35.140 --> 00:00:37.150 line:-3 position:42% size:70% align:center
+اب B کو بھی تین کر دیں۔
+
+00:00:37.150 --> 00:00:39.860 line:-3 position:42% size:70% align:center
+تین جمع تین چھ ہے: ایک ایک صفر۔

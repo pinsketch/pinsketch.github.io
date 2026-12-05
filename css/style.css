@@ -517,3 +517,11 @@ a.tbtn { text-decoration: none; display: inline-block; }
 .pg-stats { grid-template-columns: 1.4fr repeat(5, 1fr); }
 @media (max-width: 900px) { .pg-stats { grid-template-columns: 1fr 1fr; } }
 [data-theme="light"] .demo.chal { border-color: #fcd34d; }
+
+/* ---------- Urdu subtitles ---------- */
+.lvid-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.subbtn { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", system-ui, sans-serif; font-size: 13px; padding: 3px 10px; }
+.subbtn span { font-size: 11px; opacity: .8; }
+.subbtn.on { background: #14532d; border-color: #22c55e; color: #dcfce7; }
+[data-theme="light"] .subbtn.on { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+video::cue { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", "Noto Sans Arabic", sans-serif; font-size: 1em; background: rgba(2, 6, 23, .82); color: #fff; }

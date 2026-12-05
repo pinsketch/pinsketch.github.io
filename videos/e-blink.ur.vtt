@@ -1,0 +1,27 @@
+WEBVTT
+Kind: subtitles
+Language: ur
+
+00:00:00.180 --> 00:00:05.160 line:-3 position:42% size:70% align:center
+ایڈوانس سبق نمبر سترہ: ESP8266 سے آغاز۔
+
+00:00:06.060 --> 00:00:13.660 line:-3 position:42% size:70% align:center
+NodeMCU بورڈ ایک ESP8266 چِپ ہے جس میں وائی فائی، USB، اور D0 سے D8 تک نام والی پِنیں ہیں۔
+
+00:00:13.800 --> 00:00:15.867 line:-3 position:42% size:70% align:center
+یہ نام GPIO نمبر نہیں ہیں۔
+
+00:00:15.867 --> 00:00:20.160 line:-3 position:42% size:70% align:center
+D4 دراصل GPIO 2 ہے، جس پر ایک نیلی بلٹ اِن LED بھی ہے۔
+
+00:00:20.320 --> 00:00:21.994 line:-3 position:42% size:70% align:center
+بلٹ اِن LED ایکٹو لو ہے۔
+
+00:00:21.994 --> 00:00:25.620 line:-3 position:42% size:70% align:center
+LOW لکھنے سے یہ جلتی ہے، اور HIGH لکھنے سے بجھتی ہے۔
+
+00:00:25.840 --> 00:00:28.860 line:-3 position:42% size:70% align:center
+رن دبائیں، اور نیلی LED جلنے بجھنے لگتی ہے۔
+
+00:00:29.000 --> 00:00:33.220 line:-3 position:42% size:70% align:center
+اب آئیے وائی فائی سے فون کے ذریعے چیزیں کنٹرول کریں!

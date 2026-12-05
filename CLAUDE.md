@@ -31,6 +31,8 @@ Phase 0 follow-ups (all done):
 **Phase 2 — learning product**
 - Done (Dec 2026): progress page + 14 badges (`progress.html`, `js/progress.js`), ✓ marks in the lesson list, badge toast, progress link/file to move devices (merges), printout for teachers. Progress is per browser (localStorage `pinsketch-goals`); accounts come in Phase 3.
 - Done (Dec 2026): weekly challenges (`js/challenges.js`; rotation starts Mon 7 Dec 2026). New challenge = `challenge({...})` with labelled inputs/outputs in `build` and goals using `g.truth(...)`; its `solve` must build a working answer (the tests run it). 11 challenges: 5 beginner, 6 advanced. Time-based goals use `g.held(mem, cond, ms)`; the editor re-checks goals every 200 ms while a board runs.
+- Done (Dec 2026): Urdu subtitles for all 46 videos (`videos/*.ur.vtt`, `js/subs.js`, `tools/video-maker/make_subs.py` + `subs/ur.json`). Draft translation by Claude: **needs review by a native Urdu speaker** (owner to arrange). A narration change in `lessons.js` must be mirrored in `subs/ur.json` (same number of lines per lesson) and `make_subs.py <id>` rerun; a Node test checks every video has a valid .vtt.
+- Dropped by owner: syllabus practicals. Later: short clips for social media.
 - Next: practicals matched to local syllabi (DAE/FSc/BS digital logic labs), Urdu subtitles, short clips from the video maker.
 
 **Phase 3 — backend only after real usage**: Supabase accounts, cloud save, teacher classrooms, submissions graded by goal checks.

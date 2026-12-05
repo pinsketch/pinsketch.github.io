@@ -1,0 +1,36 @@
+WEBVTT
+Kind: subtitles
+Language: ur
+
+00:00:00.180 --> 00:00:04.700 line:-3 position:42% size:70% align:center
+ایڈوانس سبق نمبر گیارہ: سیریل کمانڈز سے آرڈوینو کو کنٹرول کرنا۔
+
+00:00:05.480 --> 00:00:08.840 line:-3 position:42% size:70% align:center
+دو LEDs پِن تیرہ اور بارہ سے جڑی ہیں۔
+
+00:00:09.040 --> 00:00:12.536 line:-3 position:42% size:70% align:center
+اسکیچ Serial.available سے دیکھتا ہے کہ نیا متن آیا یا نہیں،
+
+00:00:12.536 --> 00:00:15.380 line:-3 position:42% size:70% align:center
+ایک لائن پڑھتا ہے، اور اسے ہر کمانڈ سے ملاتا ہے۔
+
+00:00:15.480 --> 00:00:17.932 line:-3 position:42% size:70% align:center
+اسے چلائیں اور سیریل ٹیب کھولیں۔
+
+00:00:17.932 --> 00:00:19.924 line:-3 position:42% size:70% align:center
+red لکھیں اور سینڈ دبائیں۔
+
+00:00:19.924 --> 00:00:21.380 line:-3 position:42% size:70% align:center
+سرخ LED جل جاتی ہے۔
+
+00:00:21.500 --> 00:00:23.740 line:-3 position:42% size:70% align:center
+اب both آزمائیں، پھر green۔
+
+00:00:24.220 --> 00:00:27.620 line:-3 position:42% size:70% align:center
+جو لفظ اسکیچ کو معلوم نہیں، اس پر ایک مددگار ایرر پیغام آتا ہے۔
+
+00:00:27.800 --> 00:00:29.065 line:-3 position:42% size:70% align:center
+اب آپ کی باری ہے۔
+
+00:00:29.065 --> 00:00:32.340 line:-3 position:42% size:70% align:center
+یہ سبق پِن اسکیچ میں کھولیں اور خود آزمائیں!

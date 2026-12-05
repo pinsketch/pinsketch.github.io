@@ -31,7 +31,7 @@
 
   <div class="vmodal" id="vmodal">
     <div class="vmodal-box">
-      <div class="vtitle"><span id="vtitle"></span><span class="grow"></span><a class="btn orange" id="vopen" href="#" style="padding:7px 14px;font-size:14px">Open in simulator →</a><button class="tbtn" id="vclose">✕ Close</button></div>
+      <div class="vtitle"><span id="vtitle"></span><span class="grow"></span><span id="vsubs"></span><a class="btn orange" id="vopen" href="#" style="padding:7px 14px;font-size:14px">Open in simulator →</a><button class="tbtn" id="vclose">✕ Close</button></div>
       <video id="vplayer" controls playsinline></video>
     </div>
   </div>
@@ -39,6 +39,7 @@
   <footer class="lp-foot">PinSketch · runs entirely in your browser · works offline<br>© 2026 DevSolAi. All rights reserved.</footer>
 
 <script src="js/videos.js"></script>
+<script src="js/subs.js"></script>
 <script src="js/analytics.js"></script>
 <script>
   (function () {
@@ -57,11 +58,13 @@
     });
     document.getElementById('vcount').textContent = VIDEOS.length;
     var modal = document.getElementById('vmodal'), player = document.getElementById('vplayer');
+    document.getElementById('vsubs').innerHTML = Subs.button(); Subs.label(document.querySelector('#vsubs [data-subs-toggle]'));
     function open(id) {
       var v = VIDEOS.find(function (x) { return x.id === id; }); if (!v) return;
       document.getElementById('vtitle').textContent = (v.level === 'beginner' ? 'Beginner' : 'Advanced') + ' ' + v.num + ' · ' + v.title;
       document.getElementById('vopen').href = simLink(v);
       player.poster = 'videos/' + v.id + '.jpg'; player.src = 'videos/' + v.id + '.mp4';
+      Subs.attach(player, v.id);
       modal.classList.add('open'); player.play().catch(function () {});
     }
     function close() { player.pause(); player.removeAttribute('src'); player.load(); modal.classList.remove('open'); }

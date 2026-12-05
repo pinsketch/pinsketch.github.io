@@ -1225,8 +1225,10 @@ class App {
     const el = $('#lesson');
     if (d) {
       const v = typeof VIDEOS !== 'undefined' && VIDEOS.find(x => x.id === d.id);
-      el.innerHTML = (v ? `<div class="lvid"><div class="lvid-h">🎬 Video tutorial · ${esc(v.dur)}</div>
+      const subs = typeof Subs !== 'undefined';
+      el.innerHTML = (v ? `<div class="lvid"><div class="lvid-h"><span>🎬 Video tutorial · ${esc(v.dur)}</span>${subs ? Subs.button() : ''}</div>
         <video controls preload="none" playsinline poster="videos/${v.id}.jpg" src="videos/${v.id}.mp4"></video></div>` : '') + d.info;
+      if (v && subs) { Subs.attach(el.querySelector('video'), v.id); el.querySelectorAll('[data-subs-toggle]').forEach(b => Subs.label(b)); }
       return;
     }
     el.innerHTML = this.adv ? `<h3>Advanced lab</h3>

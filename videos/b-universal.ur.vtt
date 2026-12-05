@@ -1,0 +1,42 @@
+WEBVTT
+Kind: subtitles
+Language: ur
+
+00:00:00.180 --> 00:00:03.500 line:-3 position:42% size:70% align:center
+سبق نمبر آٹھ: NAND گیٹ سے باقی ہر گیٹ بنایا جا سکتا ہے۔
+
+00:00:04.220 --> 00:00:04.952 line:-3 position:42% size:70% align:center
+پہلے NOT۔
+
+00:00:04.952 --> 00:00:08.284 line:-3 position:42% size:70% align:center
+ایک NAND گیٹ کے دونوں ان پٹ A سے جوڑ دیں۔
+
+00:00:08.284 --> 00:00:10.560 line:-3 position:42% size:70% align:center
+آؤٹ پٹ ہمیشہ A کا الٹ ہو گا۔
+
+00:00:10.660 --> 00:00:11.223 line:-3 position:42% size:70% align:center
+پھر AND۔
+
+00:00:11.223 --> 00:00:16.220 line:-3 position:42% size:70% align:center
+ایک NAND گیٹ کے بعد دوسرا NAND، جو NOT کا کام کرے، مل کر AND بناتے ہیں۔
+
+00:00:16.340 --> 00:00:16.998 line:-3 position:42% size:70% align:center
+آخر میں OR۔
+
+00:00:16.998 --> 00:00:21.066 line:-3 position:42% size:70% align:center
+دو NAND گیٹس سے دونوں ان پٹ الٹ دیں، پھر انہیں ایک NAND میں ملا دیں۔
+
+00:00:21.066 --> 00:00:22.920 line:-3 position:42% size:70% align:center
+اسے ڈی مارگن کا قانون کہتے ہیں۔
+
+00:00:23.020 --> 00:00:23.933 line:-3 position:42% size:70% align:center
+A کو ایک کریں۔
+
+00:00:23.933 --> 00:00:27.000 line:-3 position:42% size:70% align:center
+NOT A بند ہو جاتا ہے، اور A OR B آن ہو جاتا ہے۔
+
+00:00:27.060 --> 00:00:30.265 line:-3 position:42% size:70% align:center
+B کو بھی ایک کریں، اور A AND B روشن ہو جاتا ہے۔
+
+00:00:30.265 --> 00:00:32.720 line:-3 position:42% size:70% align:center
+تین مختلف گیٹ، صرف NAND سے بنے ہوئے!
