@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PinSketch · My progress</title>
+<meta name="description" content="Your PinSketch lessons, goals and badges. Saved in this browser, no account needed.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/theme.js"></script>
+</head>
+<body class="landing">
+  <nav class="lp-nav noprint">
+    <a class="brand" href="index.html"><span class="logo">⚡</span><span>Pin<b>Sketch</b></span></a>
+    <div class="grow"></div>
+    <a class="lnk" href="tutorials.html">🎬 Tutorials</a>
+    <a class="lnk" href="beginner.html">Beginner</a>
+    <a class="lnk" href="advanced.html">Advanced</a>
+    <button class="tbtn themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light">☀️</span><span class="th-dark">🌙</span></button>
+  </nav>
+
+  <main class="pg-wrap">
+    <div id="pgNotice" class="pg-notice noprint" hidden></div>
+
+    <header class="pg-head">
+      <div>
+        <h1>🏅 My progress</h1>
+        <p class="lead noprint">Saved in this browser on this device. No account needed. To continue on another device, use <b>Move my progress</b> below.</p>
+        <p class="printonly" id="printLine"></p>
+      </div>
+      <label class="pg-name noprint">Your name <span class="muted small">(for the printout, stays on this device)</span>
+        <input id="pgName" class="search" maxlength="60" placeholder="e.g. Ayesha Khan" autocomplete="name"></label>
+    </header>
+
+    <section class="pg-stats" id="pgStats"></section>
+
+    <section class="pg-sec">
+      <h2>Badges <span class="muted" id="badgeCount"></span></h2>
+      <div class="pg-badges" id="pgBadges"></div>
+    </section>
+
+    <section class="pg-sec" id="pgLessons"></section>
+
+    <section class="pg-sec noprint">
+      <h2>Move my progress</h2>
+      <p class="muted">Progress is kept in this browser only. Clearing browsing data or using another phone or computer starts empty, so save a copy here. Loading progress <b>adds</b> to what is already here; it never removes anything.</p>
+      <div class="btnrow">
+        <button class="tbtn run" id="btnLink">🔗 Copy my progress link</button>
+        <button class="tbtn" id="btnSave">💾 Download progress file</button>
+        <button class="tbtn" id="btnOpen">📂 Load a progress file</button>
+        <button class="tbtn" id="btnPrint">🖨 Print or save as PDF for my teacher</button>
+      </div>
+      <input type="file" id="pgFile" accept=".json,application/json" hidden>
+      <p class="small muted" id="pgMsg" aria-live="polite"></p>
+      <p class="small"><button class="linkbtn danger-link" id="btnReset">Reset all my progress on this device</button></p>
+    </section>
+  </main>
+
+  <footer class="lp-foot noprint">PinSketch · runs entirely in your browser · works offline<br>© 2026 DevSolAi. All rights reserved.</footer>
+
+<script src="js/core.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/demos.js"></script>
+<script src="js/share.js"></script>
+<script src="js/goals.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/progress-page.js"></script>
+</body>
+</html>

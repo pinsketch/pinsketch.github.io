@@ -294,3 +294,39 @@ test('hints: 74HC chip with a used gate and an open input names the pin', () => 
   assertEq(h.map(x => x.kind), ['info'], JSON.stringify(h.map(x => x.text)));
   assert(/Pin 2 \(1B\) of the 74HC08/.test(h[0].text), h[0].text);
 });
+
+/* ============ progress and badges ============ */
+const allDone = ids => Object.fromEntries(ids.map(id => [id, LESSON_GOALS[id].map((g, i) => i)]));
+test('progress: empty store means nothing done and no badges', () => {
+  const p = computeProgress({});
+  assertEq([p.all.total, p.all.complete, p.goalsDone], [DEMOS.length, 0, 0]);
+  assertEq(earnedBadges(p), []);
+});
+test('progress: a finished lesson counts, a half-done one is "started"', () => {
+  const p = computeProgress({ 'b-simple': [0, 1], 'b-series': [0] });
+  assertEq([p.beginner.complete, p.beginner.started, p.goalsDone], [1, 1, 3]);
+  assertEq(earnedBadges(p), ['first']);
+});
+test('progress: badges for groups, levels and everything', () => {
+  const beg = DEMOS.filter(d => d.level === 'beginner').map(d => d.id);
+  const b1 = earnedBadges(computeProgress(allDone(beg)));
+  for (const id of ['first', 'electric', 'gates', 'adder', 'memory', 'timer', 'beginner']) assert(b1.includes(id), 'missing ' + id);
+  assert(!b1.includes('advanced') && !b1.includes('all'), 'too many badges: ' + b1);
+  assertEq(earnedBadges(computeProgress(allDone(DEMOS.map(d => d.id)))), BADGES.map(b => b.id));
+});
+test('progress: every badge names real lessons and groups', () => {
+  const groups = new Set(DEMOS.map(lessonGroup));
+  for (const b of BADGES) {
+    for (const id of b.ids || b.any || []) assert(DEMOS.some(d => d.id === id), `${b.id}: no lesson ${id}`);
+    if (b.group) assert(groups.has(b.group), `${b.id}: no group ${b.group}`);
+  }
+});
+test('progress: code round-trips and loading merges instead of replacing', () => {
+  const r = decodeProgress(encodeProgress({ 'b-simple': [0, 1], 'b-and': [0] }, 'Ali'));
+  assertEq([r.store, r.name], [{ 'b-simple': [0, 1], 'b-and': [0] }, 'Ali']);
+  assertEq(mergeStores({ 'b-and': [1], 'b-or': [0] }, r.store), { 'b-simple': [0, 1], 'b-and': [0, 1], 'b-or': [0] });
+});
+test('progress: junk in a code or in storage is ignored', () => {
+  assertEq(cleanStore({ 'b-simple': [0, 1, 7, -1, 'x', 1.5, 1], 'nope': [0], '__proto__': [0], 'b-and': 'all' }), { 'b-simple': [0, 1] });
+  for (const bad of ['', '1.', '2.abc', '1.!!']) { let msg = ''; try { decodeProgress(bad); } catch (e) { msg = e.message; } assert(msg, 'should reject ' + bad); }
+});

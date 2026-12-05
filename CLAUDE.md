@@ -28,7 +28,9 @@ Phase 0 follow-ups (all done):
 
 **Also done (Dec 2026):** light theme (`js/theme.js`, ☀️/🌙 button on every page).
 
-**Phase 2 — learning product**: progress and badges in localStorage, weekly challenges, practicals matched to local syllabi (DAE/FSc/BS digital logic labs), Urdu subtitles, short clips from the video maker.
+**Phase 2 — learning product**
+- Done (Dec 2026): progress page + 14 badges (`progress.html`, `js/progress.js`), ✓ marks in the lesson list, badge toast, progress link/file to move devices (merges), printout for teachers. Progress is per browser (localStorage `pinsketch-goals`); accounts come in Phase 3.
+- Next: weekly challenges (needs a "build it yourself" goal check on a blank canvas), practicals matched to local syllabi (DAE/FSc/BS digital logic labs), Urdu subtitles, short clips from the video maker.
 
 **Phase 3 — backend only after real usage**: Supabase accounts, cloud save, teacher classrooms, submissions graded by goal checks.
 

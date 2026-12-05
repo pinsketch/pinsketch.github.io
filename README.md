@@ -5,6 +5,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 | Page | What it is |
 |---|---|
 | `index.html` | Landing page |
+| `progress.html` | My progress: lessons done, goals ticked, 14 badges, move progress to another device (link or file), printout for a teacher |
 | `beginner.html` | Beginner level: battery, bulbs, LEDs, switches, buttons, buzzer, motor, logic gates (AND/OR/NOT/NAND/NOR/XOR/XNOR), 16×2 LCD, 7-segment display, truth tables, NE555, capacitors, battery voltage (1.5–24 V), 19 lessons |
 | `advanced.html` | Advanced level: breadboard, 74HC00/02/04/08/32/74/86/138/283/393/595, CD4017/4060/4511 and NE555 chips, 32.768 kHz crystal, capacitors, DIP switches, potentiometer, I2C LCD, Arduino UNO and ESP8266 programmed in C++, Serial Monitor, virtual Wi-Fi browser, 30 lessons (555 timers, crystal 1 Hz timer, counters, flip-flops, decoder, shift register, 2-bit and 4-bit adders, BCD decoder, SR latch, Arduino and ESP8266 projects) |
 
@@ -16,6 +17,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - `js/goals.js`: lesson goals that tick themselves when the student gets a step right (`LESSON_GOALS`). Each goal has a `check` (reads the live circuit) and a `solve` (used by the tests to prove the goal can be reached).
 - `js/hints.js`: `diagnose()` turns what the solver detects (short circuits, burnt parts, chips without power, reversed LEDs, unconnected gate inputs) into plain-language hints shown on the canvas.
 - `js/share.js`: share links. The whole circuit is compressed into the link (`#c=...`), so no server is needed. Circuits from links and files are cleaned by `sanitizeCircuit()` before they load.
+- `js/progress.js`: progress and badges from the saved goals (`computeProgress`, `BADGES`, `earnedBadges`) and progress codes (`encodeProgress`/`decodeProgress`; loading merges, never removes). `js/progress-page.js` runs `progress.html`.
 - `js/theme.js`: light/dark theme. Loaded in `<head>` on every page; the visitor's choice is remembered, otherwise the device setting is used. Light colors are one block at the end of `css/style.css`.
 - `js/app.js`: editor UI (drag and drop, wiring, undo, panels, autosave to localStorage, share dialog, goal checklist, hint banner).
 - `css/style.css`: all styles.
@@ -47,6 +49,6 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - Add a test in `tests/specs.js`. `Sim.demo(id)` builds a lesson; `find`, `set`, `press`, `dip`, `advance(ms)` and `lit` drive it.
 
 ## Analytics
-- `js/analytics.js` sends anonymous events (`page_view`, `lesson_open`, `first_wire`, `part_add`, `board_run`, `file_save`, `file_open`, `video_play`, `share_create`, `share_open`, `goal_done`, `lesson_complete`, `hint_shown`) to Supabase. Only a random per-tab id is stored, never names or circuits.
+- `js/analytics.js` sends anonymous events (`page_view`, `lesson_open`, `first_wire`, `part_add`, `board_run`, `file_save`, `file_open`, `video_play`, `share_create`, `share_open`, `goal_done`, `lesson_complete`, `hint_shown`, `badge_earned`, `progress_export`, `progress_import`, `theme`) to Supabase. Only a random per-tab id is stored, never names or circuits.
 - Setup: run `supabase/schema.sql` once in the Supabase SQL Editor, then put the project's **publishable (anon) key** in `ANALYTICS.key`. It is off until the key is set, on `localhost`/`file://` (add `?track=1` to test) and when Do Not Track is on.
 - Example queries (funnel, top lessons, phone vs computer) are at the bottom of `supabase/schema.sql`.
