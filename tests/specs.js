@@ -217,19 +217,23 @@ test('share: hasCode spots Arduino and ESP8266 circuits', () => {
 test('goals: every goal list belongs to a real lesson', () => {
   for (const id in LESSON_GOALS) assert(DEMOS.some(d => d.id === id), 'no lesson ' + id);
 });
+test('goals: every lesson has goals', () => {
+  assertEq(DEMOS.filter(d => !LESSON_GOALS[d.id]).map(d => d.id), []);
+});
 for (const id in LESSON_GOALS) {
-  test(`goals ${id}: not done at the start, each one reachable in order`, () => {
+  test(`goals ${id}: not done at the start, each one reachable in order`, async () => {
     const sim = Sim.demo(id), tr = new GoalTracker(id);
     assertEq(tr.evaluate(sim.circ, sim.S), [], 'goals already done at the start');
-    // like the editor, check the goals after every change the student makes
-    let fresh = [];
-    const run = sim.run.bind(sim);
-    sim.run = () => { run(); fresh.push(...tr.evaluate(sim.circ, sim.S)); return sim; };
-    tr.goals.forEach((goal, i) => {
-      goal.solve(sim);
-      fresh.push(...tr.evaluate(sim.circ, sim.S));
-      assert(fresh.includes(i), `goal ${i + 1} ("${goal.text}") did not tick`);
-    });
+    // like the editor, check the goals after every change in the circuit
+    const fresh = [];
+    sim.onRun = () => fresh.push(...tr.evaluate(sim.circ, sim.S));
+    try {
+      for (let i = 0; i < tr.goals.length; i++) {
+        await tr.goals[i].solve(sim);
+        fresh.push(...tr.evaluate(sim.circ, sim.S));
+        assert(fresh.includes(i), `goal ${i + 1} ("${tr.goals[i].text}") did not tick` + (sim.serial ? '\n    serial: ' + sim.serial.slice(-200) : ''));
+      }
+    } finally { sim.stopBoards(); }
     assert(tr.complete, 'lesson should be complete');
   });
 }
@@ -278,4 +282,15 @@ test('hints: gate with an unconnected input', () => {
 });
 test('hints: a freshly placed gate with nothing connected stays quiet', () => {
   assertEq(hintsOf(mini(b => b.add('g_or', 8, 2))), []);
+});
+test('hints: 74HC chip with a used gate and an open input names the pin', () => {
+  const sim = mini(b => {
+    const ic = b.add('ic7408', 10, 10);
+    b.add('vcc', 2, 4); b.add('gnd', 2, 20); b.add('logicin', 4, 16, { label: 'A' }); b.add('probe', 30, 16);
+    b.w([2, 4], b.pin(ic, '14')); b.w([2, 20], b.pin(ic, '7'));
+    b.w([4, 16], b.pin(ic, '1')); b.w(b.pin(ic, '3'), [30, 16]);
+  });
+  const h = hintsOf(sim);
+  assertEq(h.map(x => x.kind), ['info'], JSON.stringify(h.map(x => x.text)));
+  assert(/Pin 2 \(1B\) of the 74HC08/.test(h[0].text), h[0].text);
 });

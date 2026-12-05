@@ -32,22 +32,23 @@
 <script>
   setTimeout(function () {
     var list = document.getElementById('list'), t0 = Date.now();
-    var res = runTests(function (r) {
+    runTests(function (r) {
       var li = document.createElement('li');
       li.className = r.ok ? 'pass' : 'fail';
       li.innerHTML = '<span class="' + (r.ok ? 'ok">✔' : 'bad">✘') + '</span> ' + esc(r.name) + ' <small>' + r.ms + ' ms</small>' +
         (r.ok ? '' : '<pre>' + esc(r.error) + '</pre>');
       list.appendChild(li);
+    }).then(function (res) {
+      var bad = res.filter(function (r) { return !r.ok; }).length;
+      var sum = document.getElementById('sum');
+      sum.className = bad ? 'bad' : 'ok';
+      sum.textContent = (bad ? bad + ' failed, ' : 'All passed: ') + (res.length - bad) + ' / ' + res.length + ' passed in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s';
+      document.title = (bad ? '✘ ' : '✔ ') + 'PinSketch tests';
+      document.getElementById('onlyFail').onchange = function () {
+        var hide = this.checked;
+        document.querySelectorAll('li.pass').forEach(function (li) { li.style.display = hide ? 'none' : ''; });
+      };
     });
-    var bad = res.filter(function (r) { return !r.ok; }).length;
-    var sum = document.getElementById('sum');
-    sum.className = bad ? 'bad' : 'ok';
-    sum.textContent = (bad ? bad + ' failed, ' : 'All passed: ') + (res.length - bad) + ' / ' + res.length + ' passed in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s';
-    document.title = (bad ? '✘ ' : '✔ ') + 'PinSketch tests';
-    document.getElementById('onlyFail').onchange = function () {
-      var hide = this.checked;
-      document.querySelectorAll('li.pass').forEach(function (li) { li.style.display = hide ? 'none' : ''; });
-    };
   }, 0);
 </script>
 </body>

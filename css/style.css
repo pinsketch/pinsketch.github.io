@@ -326,3 +326,118 @@ a.tbtn { text-decoration: none; display: inline-block; }
   .tabs .drawer-x.mobile-only { display: block; }
   .drawershade.show { display: block; position: absolute; inset: 0; z-index: 19; background: rgba(2, 6, 23, .55); }
 }
+
+/* =====================================================================
+ *   LIGHT THEME  (html[data-theme="light"], set by js/theme.js)
+ *   Dark stays the default look; this block only overrides colors.
+ * ===================================================================== */
+.themebtn { padding: 5px 9px; }
+.themebtn .th-dark { display: none; }
+[data-theme="light"] .themebtn .th-light { display: none; }
+[data-theme="light"] .themebtn .th-dark { display: inline; }
+.lp-nav .themebtn { font-size: 15px; }
+
+[data-theme="light"] {
+  --bg: #eef2f7; --panel: #ffffff; --panel2: #f6f8fb; --line: #d5dde8; --text: #0f172a; --muted: #526077;
+  --accent: #0369a1; --accent2: #ea580c; --canvas: #e8edf4;
+  color-scheme: light;
+}
+/* chrome */
+[data-theme="light"] .topbar { background: #ffffff; }
+[data-theme="light"] .levels { background: #f1f5f9; }
+[data-theme="light"] .levels a.active { background: #fff; color: #0f172a; box-shadow: inset 0 0 0 1px #cbd5e1, 0 1px 2px rgba(15, 23, 42, .08); }
+[data-theme="light"] .simstatus { color: #15803d; }
+[data-theme="light"] .simstatus b { color: #b45309; }
+[data-theme="light"] .tbtn { background: #fff; color: #0f172a; border-color: #cbd5e1; }
+[data-theme="light"] .tbtn:hover { background: #f1f5f9; border-color: #94a3b8; }
+[data-theme="light"] .tbtn.run { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+[data-theme="light"] .tbtn.run:hover { background: #bbf7d0; }
+[data-theme="light"] .tbtn.stop { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+[data-theme="light"] .tbtn.danger { border-color: #fca5a5; color: #b91c1c; }
+[data-theme="light"] .tbtn.off { color: #64748b; }
+[data-theme="light"] .editbtn.on { background: #ffedd5; border-color: #ea580c; color: #9a3412; }
+[data-theme="light"] .sw { border-color: #fff; box-shadow: 0 0 0 1px #94a3b8; }
+[data-theme="light"] .sw.active { box-shadow: 0 0 0 2px #0f172a; }
+[data-theme="light"] .tabs button.active { color: #0f172a; }
+[data-theme="light"] .search, [data-theme="light"] .prow input[type=text], [data-theme="light"] .prow select, [data-theme="light"] .coderow select { background: #fff; }
+[data-theme="light"] .pitem:hover { background: #eff6ff; }
+[data-theme="light"] .pitem span { color: #334155; }
+[data-theme="light"] .demo.active { background: #fff7ed; }
+[data-theme="light"] .left.locked #palette::before { color: #9a3412; background: #fff7ed; border-color: #fdba74; }
+[data-theme="light"] .modal { background: rgba(15, 23, 42, .45); }
+[data-theme="light"] .helpgrid p { color: #334155; }
+@media (max-width: 900px) { [data-theme="light"] .left.open, [data-theme="light"] .right.open { box-shadow: 0 0 40px rgba(15, 23, 42, .25); } }
+[data-theme="light"] .drawershade.show { background: rgba(15, 23, 42, .3); }
+
+/* canvas */
+[data-theme="light"] .dot { fill: #b9c4d3; }
+[data-theme="light"] .pindot { stroke: #fff; }
+[data-theme="light"] .wire-out { stroke: rgba(15, 23, 42, .45); }
+[data-theme="light"] .sigflow { stroke: rgba(15, 23, 42, .7); }
+[data-theme="light"] .fl-sig { background: repeating-linear-gradient(90deg, #334155 0 4px, transparent 4px 9px); }
+[data-theme="light"] .flowlegend { background: rgba(255, 255, 255, .9); color: #334155; border: 1px solid #d5dde8; }
+[data-theme="light"] .stagehint { color: #64748b; }
+[data-theme="light"] .tip { background: #fff; border-color: #cbd5e1; box-shadow: 0 8px 24px rgba(15, 23, 42, .15); }
+[data-theme="light"] .st-hi, [data-theme="light"] .hi, [data-theme="light"] table.tt td.v1 { color: #dc2626; }
+[data-theme="light"] .st-lo, [data-theme="light"] .lo, [data-theme="light"] table.tt td.v0 { color: #1d4ed8; }
+[data-theme="light"] .st-x { color: #a21caf; }
+
+/* lesson, properties, code */
+[data-theme="light"] .lesson h3 { color: #0f172a; }
+[data-theme="light"] .lesson p, [data-theme="light"] .lesson li { color: #334155; }
+[data-theme="light"] .lesson .tip, [data-theme="light"] p.tip { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+[data-theme="light"] .pinout { background: #f8fafc; color: #0e7490; }
+[data-theme="light"] table.tt th { background: #f1f5f9; color: #92400e; }
+[data-theme="light"] .rv { color: #b45309; }
+[data-theme="light"] table.pins td:first-child { color: #334155; }
+[data-theme="light"] code { background: #f1f5f9; color: #9a3412; }
+[data-theme="light"] .lvid { background: #f8fafc; }
+[data-theme="light"] .lvid-h { color: #92400e; }
+[data-theme="light"] .editor { background: #fff; }
+[data-theme="light"] .gutter { background: #f6f8fb; color: #94a3b8; }
+[data-theme="light"] #code { color: #0f172a; }
+/* the Serial Monitor stays dark, like a terminal */
+
+/* Phase 1 widgets */
+[data-theme="light"] .banner { background: rgba(255, 255, 255, .97); border-color: #cbd5e1; box-shadow: 0 6px 20px rgba(15, 23, 42, .12); }
+[data-theme="light"] .banner .hint.error { background: #fef2f2; color: #7f1d1d; }
+[data-theme="light"] .banner .hint.warn { background: #fffbeb; color: #78350f; }
+[data-theme="light"] .banner .hint.info { background: #f0f9ff; color: #0c4a6e; }
+[data-theme="light"] .banner .hi-x { color: #64748b; }
+[data-theme="light"] .banner .hi-x:hover { color: #0f172a; }
+[data-theme="light"] .notice { background: #f0f9ff; border-color: #38bdf8; color: #0c4a6e; box-shadow: 0 6px 20px rgba(15, 23, 42, .12); }
+[data-theme="light"] .goals { background: #f0fdf4; border-color: #86efac; }
+[data-theme="light"] .goals.done { background: #dcfce7; border-color: #22c55e; }
+[data-theme="light"] .goals-h { color: #14532d; }
+[data-theme="light"] .goals-h span, [data-theme="light"] .goals li.ok { color: #15803d; }
+[data-theme="light"] .goals p { color: #166534; }
+[data-theme="light"] .goals li { color: #64748b; }
+[data-theme="light"] .goals li.cur { color: #0f172a; }
+[data-theme="light"] .goals .gk { background: #fff; border-color: #cbd5e1; }
+[data-theme="light"] .goalchip { background: rgba(240, 253, 244, .96); color: #14532d; }
+[data-theme="light"] .goalchip span { color: #166534; }
+
+/* landing and tutorials pages */
+[data-theme="light"] body.landing { background: radial-gradient(1200px 600px at 80% -10%, #fde7d3 0%, transparent 60%), radial-gradient(900px 500px at -10% 10%, #dbeafe 0%, transparent 55%), var(--bg); }
+[data-theme="light"] .lp-nav a.lnk, [data-theme="light"] .hero p.lead, [data-theme="light"] .tut-wrap > p.lead, [data-theme="light"] .lcard li, [data-theme="light"] .steps li { color: #334155; }
+[data-theme="light"] .btn.ghost { border-color: #cbd5e1; color: #0f172a; background: #fff; }
+[data-theme="light"] .hero-art { box-shadow: 0 30px 80px rgba(15, 23, 42, .18); }
+[data-theme="light"] .lcard, [data-theme="light"] .tcard { background: rgba(255, 255, 255, .92); }
+[data-theme="light"] .feat, [data-theme="light"] .steps li { background: rgba(255, 255, 255, .85); }
+[data-theme="light"] .lcard.beg .tag { background: #dcfce7; color: #14532d; }
+[data-theme="light"] .lcard.adv .tag { background: #ffedd5; color: #9a3412; }
+[data-theme="light"] .lcard li::before { color: #16a34a; }
+[data-theme="light"] .lcard.adv li::before { color: #ea580c; }
+[data-theme="light"] .steps li::before { background: #fff7ed; }
+[data-theme="light"] .lp-foot { color: #64748b; }
+[data-theme="light"] .tcard:hover { border-color: #94a3b8; }
+/* part drawings were made for a dark canvas: darken thin grey strokes and flip label colors */
+[data-theme="light"] .plabel { fill: #0f172a; stroke: rgba(255, 255, 255, .9); }
+[data-theme="light"] .plabel.warn { fill: #b45309; }
+[data-theme="light"] .comp [stroke="#94a3b8"], [data-theme="light"] .pitem svg [stroke="#94a3b8"] { stroke: #64748b; }
+[data-theme="light"] .comp [fill="#94a3b8"], [data-theme="light"] .pitem svg [fill="#94a3b8"] { fill: #64748b; }
+/* narrow phones: keep the top bar on one screen width and the canvas uncluttered */
+@media (max-width: 560px) {
+  .topbar .tlink { display: none; }
+  .flowlegend { display: none !important; }
+}
