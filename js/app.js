@@ -209,6 +209,7 @@ class App {
       </div>
       <p class="small">Your work is saved in this browser automatically. Use <b>Save</b> / <b>Open</b> to keep circuit files. Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate.</p>
       <p class="small muted">Simplified model: logic levels are HIGH/LOW, unconnected inputs read LOW (real TTL chips float HIGH, so always tie unused inputs in real life), and bulbs and LEDs light when a current path exists from + to −.</p>
+      <p class="small muted">© 2026 DevSolAi. All rights reserved.</p>
     </div></div>
     <div class="modal" id="shareBox"><div class="modalbox sharebox">
       <button class="tbtn close" id="shareClose">✕</button>
