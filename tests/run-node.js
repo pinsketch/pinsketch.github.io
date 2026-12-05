@@ -6,14 +6,16 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const files = ['js/core.js', 'js/parts.js', 'js/mcu.js', 'js/demos.js', 'js/share.js', 'js/goals.js', 'js/hints.js', 'tests/harness.js', 'tests/specs.js'];
 const src = files.map(f => fs.readFileSync(path.join(root, f), 'utf8').replace(/^'use strict';$/m, '')).join('\n;\n')
-  + '\n;runTests(globalThis.__report);';
+  + '\n;runTests(globalThis.__report).then(globalThis.__done);';
 
 let failed = 0, total = 0;
 const ctx = vm.createContext({
-  console, performance, setTimeout, clearTimeout, TextEncoder, TextDecoder, URL,
+  console, performance, setTimeout, clearTimeout, TextEncoder, TextDecoder, URL, URLSearchParams,
   __report: r => { total++; if (!r.ok) { failed++; console.log('✘ ' + r.name + '\n    ' + r.error); } },
+  __done: () => {
+    console.log(`\n${total - failed} / ${total} passed` + (failed ? `, ${failed} failed` : ''));
+    process.exit(failed ? 1 : 0);
+  },
 });
 ctx.globalThis = ctx;
 vm.runInContext('"use strict";\n' + src, ctx, { filename: 'pinsketch-tests.js' });
-console.log(`\n${total - failed} / ${total} passed` + (failed ? `, ${failed} failed` : ''));
-process.exit(failed ? 1 : 0);

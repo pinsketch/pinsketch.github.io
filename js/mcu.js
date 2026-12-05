@@ -132,20 +132,22 @@ class MCU {
     this.app = app; this.c = comp; this.alive = false; this.pending = new Set();
     this.isESP = comp.type === 'esp8266';
     this.serialIn = ''; this.server = null; this.warned = new Set();
+    // timers and time: real ones in the browser; the tests pass a simulated clock (app.clock)
+    this.T = app.clock || { now: () => performance.now(), set: (f, ms) => setTimeout(f, ms), clear: h => clearTimeout(h) };
   }
-  log(s) { this.app.serialWrite(this.c, s); this.c.st.tx = true; clearTimeout(this._txT); this._txT = setTimeout(() => { this.c.st.tx = false; this.app.markDirty(); }, 80); this.app.markDirty(); }
+  log(s) { this.app.serialWrite(this.c, s); this.c.st.tx = true; this.T.clear(this._txT); this._txT = this.T.set(() => { this.c.st.tx = false; this.app.markDirty(); }, 80); this.app.markDirty(); }
   warn(s) { if (this.warned.has(s)) return; this.warned.add(s); this.app.serialWrite(this.c, '⚠ ' + s + '\n', 'warn'); }
   sleep(ms) {
     return new Promise((res, rej) => {
       if (!this.alive) return rej(STOP);
       const h = { rej };
-      h.t = setTimeout(() => { this.pending.delete(h); this.alive ? res() : rej(STOP); }, Math.max(0, ms));
+      h.t = this.T.set(() => { this.pending.delete(h); this.alive ? res() : rej(STOP); }, Math.max(0, ms));
       this.pending.add(h);
     });
   }
   stop() {
     this.alive = false;
-    for (const h of this.pending) { clearTimeout(h.t); h.rej(STOP); }
+    for (const h of this.pending) { this.T.clear(h.t); h.rej(STOP); }
     this.pending.clear();
     this.c.st.io = {}; this.c.st.running = false; this.c.st.wifi = false;
     if (this.server) this.app.browserServer(this, null);
@@ -166,8 +168,8 @@ class MCU {
   api() {
     const self = this, c = this.c, app = this.app;
     const io = () => c.st.io || (c.st.io = {});
-    const t0 = performance.now();
-    let lastYield = performance.now();
+    const t0 = self.T.now();
+    let lastYield = self.T.now();
     const A = {
       HIGH: 1, LOW: 0, INPUT: 'INPUT', OUTPUT: 'OUTPUT', INPUT_PULLUP: 'INPUT_PULLUP',
       LED_BUILTIN: this.isESP ? 2 : 13, HEX: 16, BIN: 2, OCT: 8, DEC: 10, PI: Math.PI, NULL: null,
@@ -220,13 +222,13 @@ class MCU {
       tone(p, f, d) {
         A.pinMode(p, 'OUTPUT'); A.digitalWrite(p, 1);
         if (typeof Sound !== 'undefined') { Sound.mcuHz = Math.max(31, Math.min(8000, +f || 1000)); Sound.mcuOwner = self; }
-        if (d) setTimeout(() => { if (self.alive) { A.digitalWrite(p, 0); if (typeof Sound !== 'undefined') Sound.mcuHz = null; } }, d);
+        if (d) self.T.set(() => { if (self.alive) { A.digitalWrite(p, 0); if (typeof Sound !== 'undefined') Sound.mcuHz = null; } }, d);
       },
       noTone(p) { A.digitalWrite(p, 0); if (typeof Sound !== 'undefined') Sound.mcuHz = null; },
       delay: ms => self.sleep(ms),
       delayMicroseconds: us => self.sleep(us / 1000),
-      millis: () => Math.floor(performance.now() - t0),
-      micros: () => Math.floor((performance.now() - t0) * 1000),
+      millis: () => Math.floor(self.T.now() - t0),
+      micros: () => Math.floor((self.T.now() - t0) * 1000),
       random: (a, b) => b === undefined ? Math.floor(Math.random() * a) : Math.floor(a + Math.random() * (b - a)),
       randomSeed() { },
       map: (x, a, b, c2, d) => Math.trunc((x - a) * (d - c2) / (b - a) + c2),
@@ -238,7 +240,7 @@ class MCU {
       String: (x, f) => (typeof x === 'number' && f !== undefined) ? fmtNum(x, f) : (x === undefined ? '' : (typeof x === 'number' && !Number.isInteger(x) ? x.toFixed(2) : String(x))),
       attachInterrupt() { self.warn('attachInterrupt is not simulated — poll the pin in loop() instead.'); }, digitalPinToInterrupt: p => p,
       __i: x => typeof x === 'number' ? Math.trunc(x) : x,
-      __y: async () => { if (!self.alive) throw STOP; const n = performance.now(); if (n - lastYield > 12) { lastYield = n; await self.sleep(0); } },
+      __y: async () => { if (!self.alive) throw STOP; const n = self.T.now(); if (n - lastYield > 12) { lastYield = n; await self.sleep(0); } },
       Serial: {
         begin() { }, end() { }, flush() { },
         print: (x, f) => self.log(fmtNum(x === undefined ? '' : x, f)),
@@ -291,8 +293,8 @@ class MCU {
       A.WiFi = {
         _t: 0, ssid: '',
         mode() { }, hostname() { }, setAutoReconnect() { }, persistent() { },
-        begin(ssid) { this.ssid = String(ssid || ''); this._t = performance.now() + 1200; self.app.serialWrite(c, '', null); },
-        status() { const ok = this._t && performance.now() >= this._t; if (ok && !c.st.wifi) { c.st.wifi = true; app.markDirty(); app.browserServer(self, self.server); } return ok ? 3 : 6; },
+        begin(ssid) { this.ssid = String(ssid || ''); this._t = self.T.now() + 1200; self.app.serialWrite(c, '', null); },
+        status() { const ok = this._t && self.T.now() >= this._t; if (ok && !c.st.wifi) { c.st.wifi = true; app.markDirty(); app.browserServer(self, self.server); } return ok ? 3 : 6; },
         isConnected() { return this.status() === 3; },
         localIP: () => ip, softAP(ssid) { this.ssid = ssid; c.st.wifi = true; app.markDirty(); return true; }, softAPIP: () => apIp,
         SSID() { return this.ssid; }, RSSI: () => -48 - Math.floor(Math.random() * 6), macAddress: () => '5C:CF:7F:12:34:56', disconnect() { c.st.wifi = false; app.markDirty(); },
@@ -338,7 +340,7 @@ class MCU {
       if (q) for (const [k, v] of new URLSearchParams(q)) args[k] = v;
       const r = { path: p || '/', args, resolve, done: false };
       this.server.q.push(r);
-      setTimeout(() => { if (!r.done) { r.done = true; resolve({ code: 0, body: 'Timed out — is server.handleClient() called inside loop()?' }); } }, 4000);
+      this.T.set(() => { if (!r.done) { r.done = true; resolve({ code: 0, body: 'Timed out — is server.handleClient() called inside loop()?' }); } }, 4000);
     });
   }
 
@@ -364,10 +366,10 @@ class MCU {
       const [setup, loop] = await fn(...names.map(n => A[n]));
       if (!setup && !loop) this.app.serialWrite(this.c, 'No setup() or loop() found.\n', 'warn');
       if (setup) await setup();
-      let last = performance.now();
+      let last = this.T.now();
       while (this.alive && loop) {
         await loop();
-        const n = performance.now();
+        const n = this.T.now();
         if (n - last > 8) { last = n; await this.sleep(0); } else await Promise.resolve();
         if (!this.alive) break;
         await this.sleep(1);

@@ -27,6 +27,11 @@ function diagnose(circ, S, extra) {
   const netSize = new Map();
   for (const k of S.connPts) { const r = S.uf.find(k); netSize.set(r, (netSize.get(r) || 0) + 1); }
   const used = (c, pin) => { const r = S.root(c, pin); return r !== null && (netSize.get(r) || 0) > 1; };
+  // real connections on each net: wire ends and legs of parts (breadboard holes alone don't count)
+  const links = new Map(), bump = k => { const r = S.uf.find(k); links.set(r, (links.get(r) || 0) + 1); };
+  for (const w of circ.wires) for (const p of [w.pts[0], w.pts[w.pts.length - 1]]) bump(pkey(p[0], p[1]));
+  for (const c of circ.comps) if (!PARTS[c.type].groups) for (const k of Object.values(c._pk || {})) bump(k);
+  const attached = (c, pin) => { const r = S.root(c, pin); return r !== null && (links.get(r) || 0) > 1; };
 
   /* ---- short circuits ---- */
   for (const [r, n] of S.vals) {
@@ -74,6 +79,15 @@ function diagnose(circ, S, extra) {
       const active = used(c, 'Y') || ins.some(n => S.net(c, n));
       if (active) for (const n of ins) if (!S.net(c, n))
         add('info', `Input ${n} of the ${partName(c)} is not connected. Here it counts as 0 (LOW), but on a real chip an unconnected input floats and behaves randomly. Connect it to a logic input, a switch, + or −.`, c);
+    }
+    /* ---- 74HC gate chips: a used gate with an input left unconnected ---- */
+    if (d.pinNames && v.pw && d.pinNames.every(n => /^(\d[ABY]|VCC|GND)$/.test(n))) {
+      d.pinNames.forEach((name, i) => {
+        const m = /^(\d)[AB]$/.exec(name); if (!m) return;
+        const outPin = String(d.pinNames.indexOf(m[1] + 'Y') + 1), pin = String(i + 1);
+        if (attached(c, outPin) && !attached(c, pin))
+          add('info', `Pin ${pin} (${name}) of the ${partName(c)} is not connected, but its gate's output (pin ${outPin}) is in use. PinSketch reads it as LOW, but a real 74HC input left open floats and switches randomly. Connect it to + or −, or to a switch.`, c);
+      });
     }
   }
 

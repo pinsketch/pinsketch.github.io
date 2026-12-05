@@ -6,7 +6,8 @@
  *   check(g, mem) -> true when done. g reads the circuit (see GoalCtx); mem is a per-goal
  *                    object kept while the lesson is open (e.g. combinations tried so far).
  *   solve(sim)    -> used only by the tests: drives the lesson (tests/harness.js Sim) so the
- *                    goal becomes true. Proves every goal can actually be reached.
+ *                    goal becomes true. Proves every goal can actually be reached. May be async:
+ *                    Arduino lessons boot the board and let simulated time pass.
  */
 'use strict';
 
@@ -27,6 +28,18 @@ class GoalCtx {
   combo(type, labels) { return labels.map(l => this.on(type, l) ? 1 : 0).join(''); }
   // remember a pattern; true once `n` different patterns have been seen
   seenAll(mem, key, n) { mem.seen = mem.seen || {}; mem.seen[key] = 1; return Object.keys(mem.seen).length >= n; }
+  // number shown by labelled LEDs, e.g. { C: 4, S1: 2, S0: 1 }
+  ledValue(weights) { let v = 0; for (const l in weights) if (this.lit('led', l)) v += weights[l]; return v; }
+  // digit on a 7-segment display (-1 if blank or not a digit)
+  digit(type) {
+    const c = this.one(type || 'seg7'), on = (c && c.vis && c.vis.on) || {};
+    const segs = 'abcdefg'.split('').filter(k => on[k]).join('');
+    return segs ? HEX7.indexOf(segs) : -1;
+  }
+  // text on the I2C LCD, one string per line
+  lcd() { const c = this.one('lcd_i2c'); return c && c.st.buf ? c.st.buf.map(l => l.trimEnd()) : ['', '']; }
+  running(type) { return this.parts(type).some(c => c.st.running); }
+  pressed() { return this.circ.comps.some(c => c.st.pressed); }
 }
 
 // shared goal shapes
@@ -36,7 +49,20 @@ const G_ALL_COMBOS = (labels, n) => ({
   solve: s => { for (let i = 0; i < n; i++) labels.forEach((l, k) => s.set(s.find('logicin', l), (i >> k) & 1)); },
 });
 const setIns = (s, map) => { for (const l in map) s.set(s.find('logicin', l), map[l]); };
+// tests only: try every DIP-switch setting until the goal's check passes
+const byDips = check => s => {
+  const dips = s.all('dip4'), n = dips.length * 4;
+  for (let m = 0; m < (1 << n); m++) {
+    dips.forEach((d, k) => { for (let i = 0; i < 4; i++) d.props.sw[i] = !!((m >> (k * 4 + i)) & 1); });
+    s.run();
+    if (check(new GoalCtx(s.circ, s.S), {})) return;
+  }
+  throw new Error('no DIP setting reaches this goal');
+};
+const click = (s, c) => { s.press(c, true); s.press(c, false); };
+const G_BLINK = (text, type, label) => ({ text, check: (g, m) => { (g.lit(type, label) ? m.on = 1 : m.off = 1); return !!(m.on && m.off); }, solve: s => s.advance(1500) });
 
+const ADD4 = { C4: 16, 'Σ4': 8, 'Σ3': 4, 'Σ2': 2, 'Σ1': 1 };
 const LESSON_GOALS = {
   /* ---------------- beginner ---------------- */
   'b-simple': [
@@ -131,8 +157,99 @@ const LESSON_GOALS = {
     { text: 'Make the Carry LED light (1 + 1 = 10).', check: g => g.lit('led', 'Carry'), solve: s => { const d = s.find('dip4'); s.dip(d, 0, true).dip(d, 1, true); } },
     { text: 'Try all 4 combinations of DIP switches 1 and 2.', check: (g, m) => { const d = g.one('dip4'); return !!d && g.seenAll(m, (d.props.sw[0] ? 1 : 0) + '' + (d.props.sw[1] ? 1 : 0), 4); }, solve: s => { const d = s.find('dip4'); for (let i = 0; i < 4; i++) s.dip(d, 0, i & 1).dip(d, 1, (i >> 1) & 1); } },
   ],
+  'a-add2': [
+    { text: 'Set the DIP switches so the answer is 2 (binary 10): only S1 lights. Try 1 + 1.', check: g => g.ledValue({ C: 4, S1: 2, S0: 1 }) === 2, solve: byDips(g => g.ledValue({ C: 4, S1: 2, S0: 1 }) === 2) },
+    { text: 'Add 3 + 3 = 6 (binary 110): C and S1 light.', check: g => g.ledValue({ C: 4, S1: 2, S0: 1 }) === 6, solve: byDips(g => g.ledValue({ C: 4, S1: 2, S0: 1 }) === 6) },
+  ],
+  'a-add4': [
+    { text: 'Make the answer 8 (binary 01000): only Σ4 lights. Try 5 + 3.', check: g => g.ledValue(ADD4) === 8, solve: byDips(g => g.ledValue(ADD4) === 8) },
+    { text: 'Find the biggest sum, 15 + 15 = 30 (11110): every LED lights except Σ1.', check: g => g.ledValue(ADD4) === 30, solve: byDips(g => g.ledValue(ADD4) === 30) },
+  ],
+  'a-bcd': [
+    { text: 'Set the DIP switches to show 5 (binary 0101).', check: g => g.digit() === 5, solve: byDips(g => g.digit() === 5) },
+    { text: 'Show 9 (1001), the biggest digit a BCD code can hold.', check: g => g.digit() === 9, solve: byDips(g => g.digit() === 9) },
+  ],
+  'a-latch': [
+    { text: 'Q is on. Press RESET and let go: Q goes off and Q̅ lights, and it stays that way.', check: g => !g.lit('led', 'Q') && g.lit('led', 'Q̅') && !g.pressed(), solve: s => click(s, s.find('button', 'RESET')) },
+    { text: 'Press SET and let go. Q lights again: the latch remembers the last button.', check: g => g.lit('led', 'Q') && !g.lit('led', 'Q̅') && !g.pressed(), solve: s => click(s, s.find('button', 'SET')) },
+  ],
+  'a-555': [
+    G_BLINK('Watch the LED blink on and off by itself.', 'led', 'OUT'),
+    { text: 'Select the capacitor and change it to 47 µF. The blinking slows down.', check: g => { const c = g.one('capacitor'); return !!(c && +c.props.uf === 47); }, solve: s => { s.find('capacitor').props.uf = 47; s.run(); } },
+  ],
+  'a-555mono': [
+    { text: 'Press START once. The LED turns on.', check: g => g.lit('led', 'ON'), solve: s => { click(s, s.find('button', 'START')); s.advance(200); } },
+    { text: 'Wait. After about 5 seconds (1.1 × R × C) it turns off by itself.', check: g => !g.lit('led', 'ON') && !g.pressed(), solve: s => s.advance(6000) },
+  ],
+  'a-4017': [
+    { text: 'Watch the light run along the LEDs until it reaches Q4.', check: g => g.lit('led', 'Q4'), solve: s => s.advance(3000) },
+  ],
+  'a-counter': [
+    { text: 'Watch the counter. Wait until the 8 LED lights: it has counted 8 pulses.', check: g => g.lit('led', '8'), solve: s => s.advance(4000) },
+    { text: 'Keep watching until all four LEDs are on: 15 = 8 + 4 + 2 + 1.', check: g => ['8', '4', '2', '1'].every(l => g.lit('led', l)), solve: s => s.advance(4000) },
+  ],
+  'a-crystal': [
+    G_BLINK('Watch the 1 Hz LED: it changes once every half second, a perfect clock tick.', 'led', '1 Hz'),
+  ],
+  'a-dff': [
+    { text: 'Press and release CLOCK. The LED turns on and stays on.', check: g => g.lit('led', 'Q') && !g.pressed(), solve: s => click(s, s.find('button', 'CLOCK')) },
+    { text: 'Press CLOCK again. It turns off: each press toggles it.', check: g => !g.lit('led', 'Q') && !g.pressed(), solve: s => click(s, s.find('button', 'CLOCK')) },
+  ],
+  'a-decoder': [
+    { text: 'Set the switches to 101 (5). Only Y5 lights.', check: g => g.lit('led', 'Y5'), solve: byDips(g => g.lit('led', 'Y5')) },
+    { text: 'Now light Y7 (111).', check: g => g.lit('led', 'Y7'), solve: byDips(g => g.lit('led', 'Y7')) },
+  ],
+  'u-button': [
+    { text: 'Hold the button. The Arduino reads LOW on pin 2 and lights the LED.', check: g => g.lit('led') && g.pressed(), solve: async s => { await s.boot(); await s.wait(100); s.press(s.find('button'), true); await s.wait(100); } },
+  ],
+  'u-traffic': [
+    { text: 'Watch one full cycle: green, then yellow, then red.', check: (g, m) => { for (const c of g.parts('led')) if (g.isLit(c)) m[c.props.color] = 1; return !!(m.green && m.yellow && m.red); }, solve: async s => { await s.boot(); await s.wait(5000); } },
+  ],
+  'u-binary': [
+    { text: 'Wait until it counts to 15: all four LEDs on (8 + 4 + 2 + 1).', check: g => g.parts('led').length === 4 && g.parts('led').every(c => g.isLit(c)), solve: async s => { await s.boot(); await s.wait(13500); } },
+  ],
+  'u-serial': [
+    { text: 'In 📟 Serial, type red and press Send. The red LED lights.', check: g => g.lit('led', 'pin 13') && !g.lit('led', 'pin 12'), solve: async s => { await s.boot(); await s.wait(200); s.type('red'); await s.wait(200); } },
+    { text: 'Now type both. Both LEDs light.', check: g => g.lit('led', 'pin 13') && g.lit('led', 'pin 12'), solve: async s => { s.type('both'); await s.wait(200); } },
+  ],
+  'u-pot': [
+    { text: 'Turn the knob all the way up. The LED shines at full brightness.', check: g => { const p = g.one('pot'); return !!(p && p.props.pos >= 95) && g.lit('led'); }, solve: async s => { await s.boot(); s.find('pot').props.pos = 100; s.run(); await s.wait(600); } },
+    { text: 'Turn it all the way down. The LED goes dark.', check: g => { const p = g.one('pot'); return !!(p && p.props.pos <= 5) && !g.lit('led'); }, solve: async s => { s.find('pot').props.pos = 0; s.run(); await s.wait(600); } },
+  ],
+  'u-7seg': [
+    { text: 'Watch it count all the way up to 9.', check: g => g.digit() === 9, solve: async s => { await s.boot(); await s.wait(8500); } },
+  ],
+  'u-dice': [
+    { text: 'Press ROLL and let go. The dice stops on a number from 1 to 6.', check: (g, m) => { if (g.pressed()) m.p = 1; const d = g.digit(); return !!m.p && !g.pressed() && d >= 1 && d <= 6; }, solve: async s => { await s.boot(); await s.wait(100); s.press(s.find('button', 'ROLL'), true); await s.wait(300); s.press(s.find('button', 'ROLL'), false); await s.wait(500); } },
+  ],
+  'u-lcd': [
+    { text: 'In 📟 Serial, type a message and press Send. It appears on line 2 of the LCD.', check: g => { const l = g.lcd()[1]; return !!l && !/^Uptime/.test(l); }, solve: async s => { await s.boot(); await s.wait(500); s.type('Hi there'); await s.wait(500); } },
+  ],
+  'u-595': [
+    { text: 'Watch the running light travel all the way to Q7.', check: g => g.lit('led', 'Q7'), solve: async s => { await s.boot(); await s.wait(1500); } },
+  ],
+  'u-cap': [
+    { text: 'Change the capacitor to 470 µF and press ▶ Run. τ becomes 4.7 seconds: check the Serial tab.', check: g => { const c = g.one('capacitor'); return !!(c && +c.props.uf === 470) && g.running('uno'); }, solve: async s => { s.find('capacitor').props.uf = 470; await s.boot(); } },
+  ],
+  'u-counter': [
+    { text: 'Press COUNT 3 times. The LCD shows Count: 3.', check: g => /^Count: 3$/.test(g.lcd()[1]), solve: async s => { await s.boot(); await s.wait(300); for (let i = 0; i < 3; i++) { s.press(s.find('button', 'COUNT'), true); await s.wait(80); s.press(s.find('button', 'COUNT'), false); await s.wait(80); } } },
+    { text: 'Press RESET. The count goes back to 0.', check: g => /^Count: 0$/.test(g.lcd()[1]), solve: async s => { s.press(s.find('button', 'RESET'), true); await s.wait(80); s.press(s.find('button', 'RESET'), false); await s.wait(80); } },
+  ],
+  'e-blink': [
+    { text: 'Watch the blue LED on the board blink.', check: (g, m) => { const e = g.one('esp8266'), io = e && e.st.running && (e.st.io || {})[2]; if (io && io.mode === 'OUTPUT') m[io.val ? 'on' : 'off'] = 1; return !!(m.on && m.off); }, solve: async s => { await s.boot(); await s.wait(2500); } },
+  ],
+  'e-web': [
+    { text: 'Wait for "Connected!" in 📟 Serial. The ESP8266 has joined the Wi-Fi.', check: g => g.parts('esp8266').some(c => c.st.wifi), solve: async s => { await s.boot(); await s.wait(2000); } },
+    { text: 'In the 📶 Wi-Fi tab, tap the button that turns LED 1 on. It lights.', check: g => g.lit('led'), solve: async s => { await s.http('/led1/on'); await s.wait(50); } },
+  ],
+  'e-sensor': [
+    { text: 'Wait until the ESP8266 is on Wi-Fi, then open 📶 Wi-Fi to see the knob\'s reading.', check: g => g.parts('esp8266').some(c => c.st.wifi), solve: async s => { await s.boot(); await s.wait(2000); } },
+  ],
+  'e-lcd': [
+    { text: 'In 📶 Wi-Fi, type a message and press Send. It appears on the LCD.', check: g => g.lcd()[0] === 'New message:' && !!g.lcd()[1], solve: async s => { await s.boot(); await s.wait(2000); await s.http('/send?msg=Hello'); await s.wait(50); } },
+  ],
   'u-blink': [
-    { text: 'In 💻 Code, change both delay(500) to delay(100), then press ▶ Run. It blinks 5 times faster.', check: g => { const u = g.one('uno'); if (!u || !u.st.running) return false; const ds = [...String(u.props.code).matchAll(/delay\(\s*(\d+)\s*\)/g)].map(m => +m[1]); return ds.length > 0 && ds.every(v => v < 500); }, solve: s => { const u = s.find('uno'); u.props.code = u.props.code.replace(/delay\(500\)/g, 'delay(100)'); u.st.running = true; } },
+    { text: 'In 💻 Code, change both delay(500) to delay(100), then press ▶ Run. It blinks 5 times faster.', check: g => { const u = g.one('uno'); if (!u || !u.st.running) return false; const ds = [...String(u.props.code).matchAll(/delay\(\s*(\d+)\s*\)/g)].map(m => +m[1]); return ds.length > 0 && ds.every(v => v < 500); }, solve: async s => { const u = s.find('uno'); u.props.code = u.props.code.replace(/delay\(500\)/g, 'delay(100)'); await s.boot(); } },
   ],
 };
 
