@@ -238,7 +238,7 @@ demo({
   <p>Voltage is measured in <b>volts (V)</b>. All three circuits use the same <b>5 V bulb</b> with a different battery:</p>
   <ul><li><b>3.3 V</b>: not enough push, so the bulb glows <b>dim</b>.</li>
   <li><b>5 V</b>: exactly what the bulb is rated for, so it shines <b>bright</b>.</li>
-  <li><b>12 V</b>: far too much, so the bulb <b>burns out</b>! 💥</li></ul>
+  <li><b>12 V</b>: far too much, so the bulb <b>burns out</b>.</li></ul>
   <p>Select any battery and change its voltage (1.5, 3.3, 5, 9, 12 or 24 V) in the <b>Properties</b> tab. You can also change the bulb's rated voltage.</p>
   <p class="tip">Always match the supply voltage to the parts. Chips like the 74HC series also burn out above about 6 V.</p>`,
   build: b => {

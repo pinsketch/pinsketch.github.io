@@ -235,7 +235,7 @@ defPart('bulb', {
       <rect x="10" y="-20" width="20" height="13" rx="2" fill="#9ca3af" stroke="#4b5563"/>
       <circle cx="20" cy="-36" r="17" fill="rgba(68,64,60,0.75)" stroke="#78716c" stroke-width="2"/>
       <path d="M14,-21 L16,-34 M26,-21 L24,-34 M17,-38 L20,-42 L23,-37" fill="none" stroke="#57534e" stroke-width="1.6"/>
-      <text x="20" y="-58" class="plabel warn">💥 burnt out! (${c.props.rated}V bulb)</text>`;
+      <text x="20" y="-58" class="plabel warn">Burnt out (${c.props.rated}V bulb)</text>`;
     return `<path d="M0,0 V-8 H12 M40,0 V-8 H28" stroke="#9ca3af" stroke-width="3" fill="none"/>
       <rect x="10" y="-20" width="20" height="13" rx="2" fill="#9ca3af" stroke="#4b5563"/>
       <path d="M11,-16 H29 M11,-12 H29" stroke="#6b7280"/>
@@ -302,7 +302,7 @@ defPart('buzzer', {
       <circle cx="10" cy="-26" r="19" fill="#111827" stroke="#374151" stroke-width="2"/>
       <circle cx="10" cy="-26" r="4" fill="#374151"/><text x="-4" y="-38" fill="#ef4444" font-size="10" font-weight="700">+</text>
       ${on ? `<g class="buzz"><path d="M33,-36 Q40,-26 33,-16 M39,-41 Q49,-26 39,-11" stroke="#fbbf24" stroke-width="2.5" fill="none"/>
-      <path d="M-13,-36 Q-20,-26 -13,-16" stroke="#fbbf24" stroke-width="2.5" fill="none"/><text x="10" y="-50" fill="#fbbf24" font-size="14" text-anchor="middle">♪ BEEP</text></g>` : ''}`;
+      <path d="M-13,-36 Q-20,-26 -13,-16" stroke="#fbbf24" stroke-width="2.5" fill="none"/><text x="10" y="-50" fill="#fbbf24" font-size="14" text-anchor="middle">BEEP</text></g>` : ''}`;
   },
 });
 
@@ -442,7 +442,7 @@ defPart('capacitor', {
       <text x="20" y="-20" fill="#1e3a8a" font-size="10" font-weight="800" text-anchor="middle">−</text>
       <ellipse cx="10" cy="-50" rx="15" ry="3" fill="#94a3b8"/>
       <text x="10" y="-56" class="plabel small">${esc(c.props.uf)}µF · ${esc(vc.toFixed(1))}V</text>
-      ${rev ? '<text x="10" y="-68" class="plabel warn">⚠ reversed!</text>' : ''}`;
+      ${rev ? '<text x="10" y="-68" class="plabel warn">Reversed</text>' : ''}`;
   },
 });
 
@@ -549,7 +549,7 @@ function defIC(type, title, sub, n, names, logic, extra) {
     },
     drive: c => Object.entries(c.st.out || {}).map(([p, v]) => [p, v ? 1 : 0, 2, v === 0.5 ? 0.5 : (v ? 1 : 0), v ? (c.st.vv || 5) * (v === 0.5 ? 0.5 : 1) : 0]),
     visual: (c, S) => { c.vis = { pw: S.powered(c, String(n), String(n / 2)), burnt: !!c.st.burnt }; },
-    draw: c => dipDraw(n, title, sub) + (c.vis && c.vis.burnt ? `<text x="${(n / 2 - 1) * 10}" y="-4" class="plabel warn">💥 VCC too high (max ${(extra && extra.maxV) || 6}V)</text>`
+    draw: c => dipDraw(n, title, sub) + (c.vis && c.vis.burnt ? `<text x="${(n / 2 - 1) * 10}" y="-4" class="plabel warn">VCC too high (max ${(extra && extra.maxV) || 6}V)</text>`
       : c.vis && c.vis.pw === false ? `<text x="${(n / 2 - 1) * 10}" y="-4" class="plabel warn">no power</text>` : ''),
   }, extra || {}));
 }
@@ -686,7 +686,7 @@ defPart('ne555', {
   drive: c => !c.st.ok ? [] : [['3', c.st.q ? 1 : 0, 2, c.st.q ? 1 : 0, c.st.q ? c.st.vcc : 0], ...(c.st.q ? [] : [['7', 0, 2, 0, 0]])],
   visual: c => { c.vis = { ok: !!c.st.ok, pw: !!c.st.ok || !!c.st.burnt, q: c.st.q || 0, burnt: !!c.st.burnt }; },
   draw: c => dipDraw(8, 'NE555', 'Timer') + `<circle cx="52" cy="17" r="3.5" fill="${c.vis && c.vis.q ? '#f43f5e' : '#3f1d24'}"/>` +
-    (c.vis && c.vis.burnt ? '<text x="30" y="-4" class="plabel warn">💥 VCC too high (max 16V)</text>' : c.vis && !c.vis.ok ? '<text x="30" y="-4" class="plabel warn">no power</text>' : ''),
+    (c.vis && c.vis.burnt ? '<text x="30" y="-4" class="plabel warn">VCC too high (max 16V)</text>' : c.vis && !c.vis.ok ? '<text x="30" y="-4" class="plabel warn">no power</text>' : ''),
 });
 
 /* =========================================================
@@ -846,7 +846,7 @@ defPart('esp8266', {
       <circle cx="194" cy="40" r="5" fill="${v.L ? '#60a5fa' : '#1e3a5f'}" ${v.L ? 'filter="url(#glow)"' : ''}/><text x="203" y="43" class="hdr">LED D4</text>
       <rect x="322" y="42" width="40" height="36" rx="3" fill="#a1a1aa"/><rect x="330" y="50" width="26" height="20" fill="#52525b"/>
       <text x="250" y="66" fill="#e5e7eb" font-size="14" font-weight="700" text-anchor="middle">NodeMCU</text>
-      <text x="250" y="84" fill="${v.wifi ? '#4ade80' : '#9ca3af'}" font-size="10" text-anchor="middle">${v.wifi ? '📶 Wi-Fi connected' : (v.run ? '● RUNNING' : '■ stopped')}</text>
+      <text x="250" y="84" fill="${v.wifi ? '#4ade80' : '#9ca3af'}" font-size="10" text-anchor="middle">${v.wifi ? 'Wi-Fi connected' : (v.run ? '● RUNNING' : '■ stopped')}</text>
       <rect x="205" y="92" width="22" height="14" rx="2" fill="#3f3f46"/><text x="216" y="114" class="hdr" text-anchor="middle">RST</text>
       <rect x="285" y="92" width="22" height="14" rx="2" fill="#3f3f46"/><text x="296" y="114" class="hdr" text-anchor="middle">FLASH</text>`;
   },

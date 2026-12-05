@@ -30,14 +30,14 @@ const chGate = (s, type, x, y, inA, inB) => { // inA/inB: [ref, pin]
   if (inB) chWire(s, inB[0], inB[1], g, 'B');
   return g;
 };
-const BUILD_TIP = '<p class="tip">Turn on <b>✏️ Edit</b> (E), drag gates from <b>🧩 Parts</b>, and drag from pin to pin to wire them. Your goals tick themselves when the circuit works for <i>every</i> input combination. Stuck? The <b>🔢 Truth table</b> tab shows what your circuit does.</p>';
+const BUILD_TIP = '<p class="tip">Turn on <b>Edit mode</b> (E), drag gates from <b>Parts</b>, and drag from pin to pin to wire them. Your goals tick themselves when the circuit works for <i>every</i> input combination. Stuck? The <b>Truth table</b> tab shows what your circuit does.</p>';
 
 function challenge(d) { demo(Object.assign({ challenge: true }, d)); LESSON_GOALS[d.id] = d.goals; delete d.goals; }
 
 /* ============================== BEGINNER ============================== */
 challenge({
   id: 'c-parallel', level: 'beginner', title: 'Challenge: two bright bulbs', desc: 'One switch, two bulbs, both at full brightness',
-  info: `<h3>⭐ Challenge: two bright bulbs</h3>
+  info: `<h3>Challenge: two bright bulbs</h3>
   <p>Wire the battery, the switch and the two bulbs so that <b>the switch turns both bulbs on and off</b>, and both shine at <b>full brightness</b>.</p>
   <p>Hint: think back to lesson 2, <i>Series vs parallel</i>.</p>${BUILD_TIP}`,
   build: b => {
@@ -63,7 +63,7 @@ challenge({
 
 challenge({
   id: 'c-alarm', level: 'beginner', title: 'Challenge: burglar alarm', desc: 'Armed AND (door OR window)',
-  info: `<h3>⭐ Challenge: burglar alarm</h3>
+  info: `<h3>Challenge: burglar alarm</h3>
   <p>The <b>Alarm</b> lamp must light only when the alarm is <b>Armed</b> and the <b>Door</b> or the <b>Window</b> (or both) is open.</p>
   <ul><li>Armed = 0: the alarm never sounds.</li><li>Armed = 1: it sounds if Door = 1 or Window = 1.</li></ul>${BUILD_TIP}`,
   build: b => { chInputs(b, ['Armed', 'Door', 'Window']); chOutput(b, 'Alarm'); },
@@ -76,7 +76,7 @@ challenge({
 
 challenge({
   id: 'c-majority', level: 'beginner', title: 'Challenge: majority vote', desc: 'Light up when at least 2 of 3 vote yes',
-  info: `<h3>⭐ Challenge: majority vote</h3>
+  info: `<h3>Challenge: majority vote</h3>
   <p>Three judges vote with <b>A</b>, <b>B</b> and <b>C</b>. The <b>Pass</b> lamp lights when <b>at least two</b> of them vote 1.</p>
   <p>Hint: "at least two" means A and B, or B and C, or A and C.</p>${BUILD_TIP}`,
   build: b => { chInputs(b, ['A', 'B', 'C']); chOutput(b, 'Pass'); },
@@ -93,7 +93,7 @@ challenge({
 
 challenge({
   id: 'c-2way', level: 'beginner', title: 'Challenge: staircase light', desc: 'Two switches, either one flips the light',
-  info: `<h3>⭐ Challenge: staircase light</h3>
+  info: `<h3>Challenge: staircase light</h3>
   <p>A staircase light has one switch <b>Down</b>stairs and one <b>Up</b>stairs. Flipping <i>either</i> switch must change the <b>Light</b>.</p>
   <p>That is XOR, but here you may only use <b>AND</b>, <b>OR</b> and <b>NOT</b> gates. Hint: Light = (Down AND NOT Up) OR (NOT Down AND Up).</p>${BUILD_TIP}`,
   build: b => { chInputs(b, ['Down', 'Up']); chOutput(b, 'Light', 5); },
@@ -110,7 +110,7 @@ challenge({
 
 challenge({
   id: 'c-xor-nand', level: 'beginner', title: 'Challenge: XOR from NAND', desc: 'Build XOR with only NAND gates',
-  info: `<h3>⭐ Challenge: XOR from NAND only</h3>
+  info: `<h3>Challenge: XOR from NAND only</h3>
   <p>Make <b>Y = A XOR B</b> (Y is 1 when the inputs are different) using <b>only NAND gates</b>. Lesson 10 showed that NAND can build every gate.</p>
   <p>Expert target: it can be done with just <b>4</b> NAND gates.</p>${BUILD_TIP}`,
   build: b => { chInputs(b, ['A', 'B']); chOutput(b, 'Y', 5); },
@@ -129,7 +129,7 @@ challenge({
 /* ============================== ADVANCED ============================== */
 challenge({
   id: 'c-led', level: 'advanced', title: 'Challenge: safe LED', desc: 'Put an LED and its resistor on the breadboard',
-  info: `<h3>⭐ Challenge: a safe LED</h3>
+  info: `<h3>Challenge: a safe LED</h3>
   <p>The breadboard rails are powered. Move the <b>LED</b> and the <b>resistor</b> onto the board and wire them so the LED lights, with the resistor <b>in series</b> to limit the current.</p>
   <ul><li>The LED's long leg (anode, A) must face the <b>+</b> side.</li><li>Each column of 5 holes is connected inside the board.</li></ul>${BUILD_TIP}`,
   build: b => {
@@ -151,7 +151,7 @@ challenge({
 
 challenge({
   id: 'c-and-chip', level: 'advanced', title: 'Challenge: wire the 74HC08', desc: 'Connect DIP switches, chip and LED yourself',
-  info: `<h3>⭐ Challenge: wire a logic chip</h3>
+  info: `<h3>Challenge: wire a logic chip</h3>
   <p>The 74HC08 (four AND gates) is powered and the LED is ready. Add the <b>three signal wires</b> so that the LED shows <b>DIP 1 AND DIP 2</b>.</p>
   <ul><li>Gate 1 uses pin 1 (1A), pin 2 (1B) and output pin 3 (1Y).</li><li>Hover over a pin or a hole to see what it is.</li></ul>${BUILD_TIP}`,
   build: b => {
@@ -195,8 +195,8 @@ const tap = async (s, label) => { s.press(s.find('button', label), true); await 
 
 challenge({
   id: 'c-555-speed', level: 'advanced', title: 'Challenge: speed up the 555', desc: 'Retune R2 or C for a faster blink',
-  info: `<h3>⭐ Challenge: speed up the 555</h3>
-  <p>This 555 blinks about <b>1.4 times per second</b>. Change parts in <b>⚙ Properties</b> (select a resistor or the capacitor) so it blinks <b>between 2.5 and 5 times per second</b>.</p>
+  info: `<h3>Challenge: speed up the 555</h3>
+  <p>This 555 blinks about <b>1.4 times per second</b>. Change parts in <b>Properties</b> (select a resistor or the capacitor) so it blinks <b>between 2.5 and 5 times per second</b>.</p>
   <p>The formula: <b>f = 1.44 / ((R1 + 2·R2) × C)</b>. R1 is the 10k resistor, R2 runs from pin 7 to pin 6, and C sits on pin 6.</p>
   <p class="tip">Work it out on paper first, then check it on the breadboard. A smaller R2 or C means a faster blink.</p>`,
   build: b => copyLesson(b, 'a-555', 'Make it blink 2.5 to 5 times per second'),
@@ -210,11 +210,11 @@ challenge({
 
 challenge({
   id: 'c-toggle', level: 'advanced', title: 'Challenge: toggle button', desc: 'One press on, next press off (Arduino)',
-  info: `<h3>⭐ Challenge: a toggle button</h3>
-  <p>Right now the LED is only on <b>while</b> you hold the button. Change the sketch in <b>💻 Code</b> so that each <b>press</b> switches the LED: press once, it stays on; press again, it stays off.</p>
+  info: `<h3>Challenge: a toggle button</h3>
+  <p>Right now the LED is only on <b>while</b> you hold the button. Change the sketch in the <b>Code</b> tab so that each <b>press</b> switches the LED: press once, it stays on; press again, it stays off.</p>
   <ul><li>Keep a variable <code>bool ledOn</code>, and flip it with <code>ledOn = !ledOn;</code></li>
   <li>Flip it only when the button <i>changes</i> from HIGH to LOW (an <b>edge</b>), or it will flicker while held. Lesson <i>Arduino: Button + LED</i> shows how.</li></ul>
-  <p class="tip">After editing, press <b>▶ Run code</b>, then try the button.</p>`,
+  <p class="tip">After editing, press <b>Run code</b>, then try the button.</p>`,
   build: b => copyLesson(b, 'u-button'),
   goals: [
     { text: 'Press and release the button: the LED turns on and STAYS on.', check: (g, m) => { if (g.pressed()) m.p = 1; return g.held(m, !!m.p && !g.pressed() && g.lit('led') && g.running('uno'), 150); },
@@ -247,8 +247,8 @@ void loop() {
 
 challenge({
   id: 'c-countdown', level: 'advanced', title: 'Challenge: countdown', desc: 'Make the 7-segment count 9 → 0 (Arduino)',
-  info: `<h3>⭐ Challenge: countdown</h3>
-  <p>The sketch counts <b>up</b> from 0 to 9. Change it in <b>💻 Code</b> so the display counts <b>down</b>: 9, 8, 7 … 0, like a launch countdown.</p>
+  info: `<h3>Challenge: countdown</h3>
+  <p>The sketch counts <b>up</b> from 0 to 9. Change it in the <b>Code</b> tab so the display counts <b>down</b>: 9, 8, 7 … 0, like a launch countdown.</p>
   <p>Hint: only the <code>for</code> loop in <code>loop()</code> needs to change: where it starts, when it stops, and which way it steps.</p>
   <p class="tip">Press <b>▶ Run code</b> after editing and watch the display.</p>`,
   build: b => copyLesson(b, 'u-7seg'),
@@ -263,11 +263,11 @@ challenge({
 
 challenge({
   id: 'c-595-pattern', level: 'advanced', title: 'Challenge: shift register pattern', desc: 'Light every other LED with the 74HC595',
-  info: `<h3>⭐ Challenge: every other LED</h3>
-  <p>Change the sketch in <b>💻 Code</b> so the eight LEDs show <b>10101010</b>: every other LED on, and they <b>stay</b> like that.</p>
+  info: `<h3>Challenge: every other LED</h3>
+  <p>Change the sketch in the <b>Code</b> tab so the eight LEDs show <b>10101010</b>: every other LED on, and they <b>stay</b> like that.</p>
   <ul><li><code>show(pattern)</code> sends 8 bits to the 74HC595: bit 0 → Q0 … bit 7 → Q7.</li>
   <li>Binary 10101010 is 170 in decimal. You can also write it as <code>B10101010</code>.</li></ul>
-  <p class="tip">Replace what is inside <code>loop()</code> with a single <code>show(...)</code> and a short <code>delay</code>, then press <b>▶ Run code</b>.</p>`,
+  <p class="tip">Replace what is inside <code>loop()</code> with a single <code>show(...)</code> and a short <code>delay</code>, then press <b>Run code</b>.</p>`,
   build: b => copyLesson(b, 'u-595'),
   goals: [
     { text: 'The LEDs show every other one on (10101010 or 01010101).', check: g => {

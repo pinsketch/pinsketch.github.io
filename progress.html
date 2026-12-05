@@ -5,26 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PinSketch · My progress</title>
 <meta name="description" content="Your PinSketch lessons, goals and badges. Saved in this browser, no account needed.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 <script src="js/theme.js"></script>
+<script src="js/icons.js"></script>
 </head>
 <body class="landing">
-  <nav class="lp-nav noprint">
-    <a class="brand" href="index.html"><span class="logo">⚡</span><span>Pin<b>Sketch</b></span></a>
-    <div class="grow"></div>
-    <a class="lnk" href="tutorials.html">🎬 Tutorials</a>
-    <a class="lnk" href="beginner.html">Beginner</a>
-    <a class="lnk" href="advanced.html">Advanced</a>
-    <button class="tbtn themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light">☀️</span><span class="th-dark">🌙</span></button>
-  </nav>
+  <header class="site-head noprint">
+    <nav class="lp-nav">
+      <a class="brand" href="index.html"><svg class="i logo" aria-hidden="true"><use href="#i-logo"/></svg><span>PinSketch</span></a>
+      <a class="lnk" href="beginner.html">Beginner lab</a>
+      <a class="lnk" href="advanced.html">Advanced lab</a>
+      <a class="lnk" href="tutorials.html">Tutorials</a>
+      <a class="lnk active" href="progress.html">Progress</a>
+      <div class="grow"></div>
+      <button class="tbtn icon themebtn" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark theme"><span class="th-light"><svg class="i"><use href="#i-sun"/></svg></span><span class="th-dark"><svg class="i"><use href="#i-moon"/></svg></span></button>
+    </nav>
+  </header>
 
   <main class="pg-wrap">
     <div id="pgNotice" class="pg-notice noprint" hidden></div>
 
     <header class="pg-head">
       <div>
-        <h1>🏅 My progress</h1>
+        <h1>My progress</h1>
         <p class="lead noprint">Saved in this browser on this device. No account needed. To continue on another device, use <b>Move my progress</b> below.</p>
         <p class="printonly" id="printLine"></p>
       </div>
@@ -45,10 +49,10 @@
       <h2>Move my progress</h2>
       <p class="muted">Progress is kept in this browser only. Clearing browsing data or using another phone or computer starts empty, so save a copy here. Loading progress <b>adds</b> to what is already here; it never removes anything.</p>
       <div class="btnrow">
-        <button class="tbtn run" id="btnLink">🔗 Copy my progress link</button>
-        <button class="tbtn" id="btnSave">💾 Download progress file</button>
-        <button class="tbtn" id="btnOpen">📂 Load a progress file</button>
-        <button class="tbtn" id="btnPrint">🖨 Print or save as PDF for my teacher</button>
+        <button class="tbtn run" id="btnLink"><svg class="i"><use href="#i-link"/></svg>Copy my progress link</button>
+        <button class="tbtn" id="btnSave"><svg class="i"><use href="#i-download"/></svg>Download progress file</button>
+        <button class="tbtn" id="btnOpen"><svg class="i"><use href="#i-upload"/></svg>Load a progress file</button>
+        <button class="tbtn" id="btnPrint"><svg class="i"><use href="#i-printer"/></svg>Print or save as PDF for my teacher</button>
       </div>
       <input type="file" id="pgFile" accept=".json,application/json" hidden>
       <p class="small muted" id="pgMsg" aria-live="polite"></p>
@@ -56,7 +60,10 @@
     </section>
   </main>
 
-  <footer class="lp-foot noprint">PinSketch · runs entirely in your browser · works offline<br>© 2026 DevSolAi. All rights reserved.</footer>
+  <footer class="lp-foot noprint"><div class="wrap">
+    <span>© 2026 DevSolAi. All rights reserved.</span>
+    <span>Runs entirely in your browser · works offline · <a href="THIRD-PARTY-NOTICES.md">Third-party notices</a></span>
+  </div></footer>
 
 <script src="js/core.js"></script>
 <script src="js/parts.js"></script>
