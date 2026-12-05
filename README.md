@@ -31,3 +31,13 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - `tutorials.html` lists all 46 videos (17 beginner, 29 advanced). Each lesson's video also appears at the top of its Lesson panel.
 - The videos are in `videos/` (`<lesson-id>.mp4` plus a `.jpg` poster) and listed in `js/videos.js`.
 - `tools/video-maker/` regenerates them. You don't need to upload it to the web server.
+
+## Tests
+- Open `tests/index.html` in a browser (double-click works). It runs the real circuit engine on every part and every lesson: each lesson must build without warnings and survive save → open; key lessons are checked against real behaviour (truth tables, every 4-bit sum on the 74HC283, the SR latch, 555 timing, Arduino translation).
+- `node tests/run-node.js` runs the same tests in Node. GitHub runs them on every push (`.github/workflows/tests.yml`).
+- Add a test in `tests/specs.js`. `Sim.demo(id)` builds a lesson; `find`, `set`, `press`, `dip`, `advance(ms)` and `lit` drive it.
+
+## Analytics
+- `js/analytics.js` sends anonymous events (`page_view`, `lesson_open`, `first_wire`, `part_add`, `board_run`, `file_save`, `file_open`, `video_play`) to Supabase. Only a random per-tab id is stored, never names or circuits.
+- Setup: run `supabase/schema.sql` once in the Supabase SQL Editor, then put the project's **publishable (anon) key** in `ANALYTICS.key`. It is off until the key is set, on `localhost`/`file://` (add `?track=1` to test) and when Do Not Track is on.
+- Example queries (funnel, top lessons, phone vs computer) are at the bottom of `supabase/schema.sql`.

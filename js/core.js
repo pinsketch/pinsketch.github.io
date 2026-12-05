@@ -59,7 +59,8 @@ class Circuit {
   addComp(type, x, y, props, rot) {
     const d = PARTS[type];
     if (!d) throw new Error('Unknown part ' + type);
-    const c = { id: 'c' + this.seq++, type, x, y, rot: rot || 0, props: Object.assign(clone(d.defaults || {}), props || {}), st: {} };
+    const given = {}; for (const k in props || {}) if (props[k] !== undefined) given[k] = props[k]; // undefined keeps the default
+    const c = { id: 'c' + this.seq++, type, x, y, rot: rot || 0, props: Object.assign(clone(d.defaults || {}), given), st: {} };
     if (d.init) d.init(c);
     this.comps.push(c);
     return c;

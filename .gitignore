@@ -21,3 +21,6 @@ node_modules/
 # Logs and temporary files
 *.log
 *.tmp
+
+# Local dev server config for Claude
+.claude/
