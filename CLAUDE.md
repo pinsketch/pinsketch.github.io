@@ -10,8 +10,8 @@ Browser breadboard simulator for teaching electronics (beginner + advanced labs,
 
 ## Roadmap status (Dec 2026)
 **Phase 0 — foundations: done** (PR #1, merged): test suite (210 tests), CI, anonymous Supabase analytics, `addComp` undefined-props fix.
-Still open from Phase 0:
-- Analytics is off until `supabase/schema.sql` is run in the Supabase SQL Editor and `ANALYTICS.key` in `js/analytics.js` gets the publishable key (project: https://auweozxcfzowxxxhmlbv.supabase.co).
+Phase 0 follow-ups (all done):
+- Analytics is on (Dec 2026): `supabase/schema.sql` has been run and `ANALYTICS.key` holds the publishable key. Read the data in the Supabase dashboard (project: https://auweozxcfzowxxxhmlbv.supabase.co).
 - Videos (84 MB) stay in git for now (owner decision, Dec 2026). Don't move or remove them unless asked.
 - License: all rights reserved (LICENSE file). Don't add open-source license headers.
 
