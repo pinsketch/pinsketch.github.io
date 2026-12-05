@@ -272,3 +272,49 @@ body.landing { overflow: auto; background: radial-gradient(1200px 600px at 80% -
 .left.locked #palette::before { content: "👆 Play mode: clicking or dragging a part turns ✏️ Edit mode on"; display: block; font-size: 11.5px; color: #fdba74; background: #2a1c12; border: 1px solid #7c2d12; border-radius: 8px; padding: 6px 8px; margin-top: 8px; }
 .toast { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%) translateY(10px); background: rgba(2, 6, 23, .92); border: 1px solid #f97316; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; pointer-events: none; transition: .2s; z-index: 6; }
 .toast.show { opacity: 1; transform: translateX(-50%); }
+
+/* ---------- hints (banner on the canvas) ---------- */
+.banner { background: rgba(15, 23, 42, .96); border-color: #334155; padding: 4px; max-width: min(620px, 92%); }
+.banner .hint { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; border-left: 3px solid; line-height: 1.45; }
+.banner .hint[data-comp] { cursor: pointer; }
+.banner .hint[data-comp]:hover { background: rgba(255, 255, 255, .05); }
+.banner .hint.error { border-color: #ef4444; background: rgba(69, 10, 10, .55); }
+.banner .hint.warn { border-color: #f59e0b; background: rgba(66, 32, 6, .5); }
+.banner .hint.info { border-color: #38bdf8; background: rgba(8, 47, 73, .5); }
+.banner .hint.more { border: 0; color: var(--muted); font-size: 12px; padding: 2px 8px; }
+.banner .hi-tx { flex: 1; }
+.banner .hi-x { background: none; border: 0; color: #94a3b8; cursor: pointer; font-size: 13px; padding: 0 2px; }
+.banner .hi-x:hover { color: #fff; }
+
+/* ---------- shared-circuit notice ---------- */
+.notice { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: none; z-index: 5; gap: 12px; align-items: center;
+  background: rgba(8, 47, 73, .96); border: 1px solid #0284c7; color: #e0f2fe; padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5; max-width: min(640px, 92%); }
+.notice.show { display: flex; }
+
+/* ---------- lesson goals ---------- */
+.goals { display: none; background: #0f2a1d; border: 1px solid #166534; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.goals.done { background: #102a12; border-color: #22c55e; }
+.goals-h { display: flex; justify-content: space-between; align-items: center; color: #dcfce7; }
+.goals-h span { color: #86efac; font-size: 12px; font-weight: 700; }
+.goals p { color: #bbf7d0; margin: 6px 0 0; }
+.goals ol { list-style: none; padding: 0; margin: 8px 0 0; }
+.goals li { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; color: #94a3b8; line-height: 1.45; }
+.goals li.cur { color: #f8fafc; }
+.goals li.ok { color: #86efac; }
+.goals .gk { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: #1e293b; border: 1px solid #334155; }
+.goals li.cur .gk { background: #f97316; border-color: #f97316; color: #fff; }
+.goals li.ok .gk { background: #16a34a; border-color: #16a34a; color: #fff; }
+.linkbtn { background: none; border: 0; padding: 0; margin-top: 6px; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.goalchip { position: absolute; left: 10px; top: 10px; z-index: 3; display: none; max-width: min(360px, 60%); align-items: center; gap: 8px;
+  background: rgba(15, 42, 29, .94); border: 1px solid #16a34a; color: #dcfce7; border-radius: 20px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.goalchip span { font-weight: 400; color: #bbf7d0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goalchip.done { border-color: #22c55e; }
+/* the chip is the way into goals on phones, where the lesson panel is hidden */
+@media (max-width: 900px) { .goalchip { display: inline-flex; } }
+
+/* ---------- share dialog ---------- */
+.modalbox.sharebox { max-width: 560px; }
+.sharerow { display: flex; gap: 6px; margin-top: 10px; }
+.sharerow .search { font-family: var(--mono); font-size: 12px; }
+a.tbtn { text-decoration: none; display: inline-block; }

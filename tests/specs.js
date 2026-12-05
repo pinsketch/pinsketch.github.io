@@ -153,3 +153,129 @@ test('arduino: functions become async and get awaited', () => {
   assert(/async function blink\(p\)/.test(js), 'blink should be async: ' + js);
   assert(/await blink\(13\)/.test(js) && /await delay\(100\)/.test(js), 'calls should be awaited: ' + js);
 });
+
+/* ============ share links ============ */
+test('share: LZW + base64url round-trips text, unicode and empty input', () => {
+  for (const s of ['', 'a', 'abababababababab', 'Q̅ Σ1 µF − ✓ 💥', JSON.stringify(DEMOS.map(d => d.id))]) {
+    const b = new TextEncoder().encode(s);
+    assertEq(new TextDecoder().decode(lzwDecompress(fromB64url(toB64url(lzwCompress(b))))), s);
+  }
+  // long input crosses every code width up to 16 bits and the dictionary limit
+  let big = ''; for (let i = 0; i < 40000; i++) big += String.fromCharCode(32 + ((i * 7919) % 90));
+  const bb = new TextEncoder().encode(big);
+  assertEq(new TextDecoder().decode(lzwDecompress(lzwCompress(bb))), big);
+});
+for (const d of DEMOS) {
+  test(`share ${d.id}: link opens the same circuit`, () => {
+    const a = buildDemo(d).toJSON();
+    const r = decodeShare(encodeShare(d.level, a, d.id));
+    assertEq([r.level, r.lesson], [d.level, d.id]);
+    const circ = new Circuit(); circ.load(r.circuit);
+    assertEq(circ.toJSON(), a);
+  });
+}
+test('share: links stay short enough for chat apps', () => {
+  for (const d of DEMOS) {
+    const len = encodeShare(d.level, buildDemo(d).toJSON(), d.id).length;
+    assert(len < 8000, `${d.id} link is ${len} characters`);
+  }
+});
+test('share: damaged, cut-off and foreign links are rejected with a message', () => {
+  const ok = encodeShare('beginner', buildDemo(DEMOS[0]).toJSON(), DEMOS[0].id);
+  for (const bad of ['', 'hello', '9.' + ok.slice(2), ok.slice(0, ok.length / 2), '1.!!!']) {
+    let msg = '';
+    try { decodeShare(bad); } catch (e) { msg = e.message; }
+    assert(msg, 'should reject ' + bad.slice(0, 20));
+  }
+});
+test('share: sanitize removes script injection and bad values', () => {
+  const evil = {
+    comps: [
+      { id: 'c1"><script>', type: 'clock', x: '3', y: 1e99, rot: 7, props: { hz: '<img src=x onerror=alert(1)>' } },
+      { id: 'c2', type: 'pot', x: 0, y: 0, props: { pos: '"><svg onload=alert(1)>' } },
+      { id: 'c3', type: 'bulb', x: 0, y: 0, props: { rated: '5"/><script>', label: 42 } },
+      { id: 'c4', type: '__proto__', x: 0, y: 0 },
+      { id: 'c5', type: 'dip4', x: 0, y: 0, props: { sw: 'yes' } },
+    ],
+    wires: [{ id: 'w9', pts: [[0, 0], ['1', 2]], color: 'red" onmouseover="alert(1)' }, { id: 'w10', pts: [[0, 0]] }],
+  };
+  const s = sanitizeCircuit(evil), txt = JSON.stringify(s);
+  assert(!/[<>"]script|onerror|onload|onmouseover/.test(txt.replace(/\\"/g, '')), 'still contains injection: ' + txt);
+  assertEq(s.comps.map(c => c.type), ['clock', 'pot', 'bulb', 'dip4']);
+  assert(/^c\d+$/.test(s.comps[0].id), 'bad id kept: ' + s.comps[0].id);
+  assertEq([s.comps[0].x, s.comps[0].rot, s.comps[0].props.hz], [3, 3, 1]);
+  assertEq([s.comps[2].props.rated, s.comps[2].props.label], [5, '42']);
+  assertEq(s.comps[3].props.sw, [false, false, false, false]);
+  assertEq(s.wires.length, 1); assertEq(s.wires[0].color, '#2563eb'); assertEq(s.wires[0].pts, [[0, 0], [1, 2]]);
+});
+test('share: hasCode spots Arduino and ESP8266 circuits', () => {
+  assert(hasCode(buildDemo(DEMOS.find(d => d.id === 'u-blink')).toJSON()), 'u-blink has code');
+  assert(!hasCode(buildDemo(DEMOS.find(d => d.id === 'b-simple')).toJSON()), 'b-simple has no code');
+});
+
+/* ============ lesson goals ============ */
+test('goals: every goal list belongs to a real lesson', () => {
+  for (const id in LESSON_GOALS) assert(DEMOS.some(d => d.id === id), 'no lesson ' + id);
+});
+for (const id in LESSON_GOALS) {
+  test(`goals ${id}: not done at the start, each one reachable in order`, () => {
+    const sim = Sim.demo(id), tr = new GoalTracker(id);
+    assertEq(tr.evaluate(sim.circ, sim.S), [], 'goals already done at the start');
+    // like the editor, check the goals after every change the student makes
+    let fresh = [];
+    const run = sim.run.bind(sim);
+    sim.run = () => { run(); fresh.push(...tr.evaluate(sim.circ, sim.S)); return sim; };
+    tr.goals.forEach((goal, i) => {
+      goal.solve(sim);
+      fresh.push(...tr.evaluate(sim.circ, sim.S));
+      assert(fresh.includes(i), `goal ${i + 1} ("${goal.text}") did not tick`);
+    });
+    assert(tr.complete, 'lesson should be complete');
+  });
+}
+test('goals: a later goal does not tick before the earlier ones', () => {
+  const sim = Sim.demo('b-simple'), tr = new GoalTracker('b-simple');
+  tr.evaluate(sim.circ, sim.S); // bulb is off: goal 2 ("turn it off") is true but must wait
+  assertEq([...tr.done], []);
+  assertEq(tr.current(), 0);
+});
+
+/* ============ hints ============ */
+const hintsOf = sim => diagnose(sim.circ, sim.S);
+for (const d of DEMOS) {
+  test(`hints ${d.id}: no hints on the untouched lesson`, () => {
+    assertEq(hintsOf(Sim.demo(d.id)).map(h => h.text), []);
+  });
+}
+function mini(build) { const b = builder(); build(b); return new Sim(b.circ); }
+test('hints: battery shorted by a wire names the battery', () => {
+  const sim = mini(b => { b.add('battery', 4, 4); b.w([4, 4], [6, 4], [6, 6], [4, 6]); });
+  const h = hintsOf(sim);
+  assert(h.length && h[0].kind === 'error' && /Battery's \+ and −/.test(h[0].text), JSON.stringify(h));
+});
+test('hints: burnt bulb explains its rating and the battery voltage', () => {
+  const sim = Sim.demo('b-volts');
+  sim.set(sim.all('switch').sort((a, b) => a.x - b.x)[2], true);
+  const h = hintsOf(sim).find(x => /burnt out/.test(x.text));
+  assert(h && /rated for 5 V/.test(h.text) && /12 V/.test(h.text), JSON.stringify(hintsOf(sim)));
+});
+test('hints: unpowered chip says which pins to connect', () => {
+  const sim = Sim.demo('a-and');
+  sim.circ.wires.filter(w => w.color === '#dc2626').forEach(w => sim.circ.remove(w)); sim.run();
+  const h = hintsOf(sim).find(x => /no power/.test(x.text));
+  assert(h && /pin 14 \(VCC\) to \+/.test(h.text) && !/GND/.test(h.text), JSON.stringify(hintsOf(sim)));
+});
+test('hints: reversed LED', () => {
+  const sim = mini(b => { b.add('battery', 0, 0); b.add('led', 4, 0, { label: 'L' }); b.w([0, 0], [5, 0]); b.w([4, 0], [4, 2], [0, 2]); });
+  const h = hintsOf(sim);
+  assert(h.some(x => /LED "L" is the wrong way round/.test(x.text)), JSON.stringify(h));
+});
+test('hints: gate with an unconnected input', () => {
+  const sim = mini(b => { b.add('logicin', 4, 2, { label: 'A' }); b.add('g_and', 8, 2); b.add('probe', 16, 3); b.w([4, 2], [8, 2]); b.w([13, 3], [16, 3]); });
+  const h = hintsOf(sim);
+  assertEq(h.map(x => x.kind), ['info']);
+  assert(/Input B of the AND Gate/.test(h[0].text), h[0].text);
+});
+test('hints: a freshly placed gate with nothing connected stays quiet', () => {
+  assertEq(hintsOf(mini(b => b.add('g_or', 8, 2))), []);
+});

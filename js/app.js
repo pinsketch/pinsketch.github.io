@@ -75,6 +75,7 @@ class App {
     this.els = new Map(); this.pinEls = new Map(); this.wireEls = new Map();
     this.drag = null; this.hoverKey = null;
     this.demoId = null;
+    this.goals = null; this.dismissed = new Set(); this.untrustedCode = false; this.solveCount = 0;
     this.storeKey = 'pinsketch-' + level;
     this.buildUI();
     this.bindEvents();
@@ -120,6 +121,7 @@ class App {
       <span class="sep"></span>
       <button class="tbtn" data-cmd="export" title="Download circuit as a file">💾 Save</button>
       <button class="tbtn" data-cmd="import" title="Open a circuit file">📂 Open</button>
+      ${typeof encodeShare === 'function' ? '<button class="tbtn" data-cmd="share" title="Copy a link to this circuit">🔗 Share</button>' : ''}
       ${adv ? `<span class="sep"></span><button class="tbtn run" data-cmd="runall" title="Upload & run code on all boards">▶ Run code</button><button class="tbtn stop" data-cmd="stopall">■ Stop</button>` : ''}
       <div class="grow"></div>
       <button class="tbtn mobile-only" id="btnRight">ℹ Panel</button>
@@ -149,6 +151,8 @@ class App {
         </svg>
         <div id="tip" class="tip"></div>
         <div id="banner" class="banner"></div>
+        <div id="notice" class="notice"></div>
+        <button id="goalChip" class="goalchip" title="Your lesson goals"></button>
         <div id="toast" class="toast"></div>
         <div id="flowLegend" class="flowlegend"><span><i class="fl-cur"></i>current (+ → −)</span><span><i class="fl-sig"></i>logic signal</span></div>
         <div class="stagehint" id="stageHint">Drag empty space to pan · scroll to zoom · drag from a pin to draw a wire · <kbd>R</kbd> rotate · <kbd>Del</kbd> delete</div>
@@ -160,7 +164,7 @@ class App {
           ${adv ? '<button data-rtab="code">💻 Code</button><button data-rtab="serial">📟 Serial<span class="badge" id="serBadge"></span></button><button data-rtab="wifi">📶 Wi-Fi</button>' : ''}
           <button data-rtab="truth">🔢 Truth table</button>
         </div>
-        <div class="rpane active" data-rpane="lesson"><div id="lesson" class="lesson"></div></div>
+        <div class="rpane active" data-rpane="lesson"><div id="goals" class="goals"></div><div id="lesson" class="lesson"></div></div>
         <div class="rpane" data-rpane="props"><div id="props"></div></div>
         ${adv ? `
         <div class="rpane" data-rpane="code">
@@ -203,6 +207,14 @@ class App {
       </div>
       <p class="small">Your work is saved in this browser automatically. Use <b>Save</b> / <b>Open</b> to keep circuit files. Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate.</p>
       <p class="small muted">Simplified model: logic levels are HIGH/LOW, unconnected inputs read LOW (real TTL chips float HIGH, so always tie unused inputs in real life), and bulbs and LEDs light when a current path exists from + to −.</p>
+    </div></div>
+    <div class="modal" id="shareBox"><div class="modalbox sharebox">
+      <button class="tbtn close" id="shareClose">✕</button>
+      <h2>🔗 Share this circuit</h2>
+      <p class="small">Anyone who opens this link gets their own copy of your circuit. Nothing is uploaded: the whole circuit is inside the link.</p>
+      <div class="sharerow"><input id="shareUrl" class="search" readonly aria-label="Share link"><button class="tbtn run" id="btnCopy">📋 Copy</button></div>
+      <div class="btnrow"><a class="tbtn" id="btnWhatsApp" target="_blank" rel="noopener">💬 WhatsApp</a><button class="tbtn" id="btnNativeShare" hidden>📤 Share…</button></div>
+      <p class="small muted" id="shareNote"></p>
     </div></div>`;
     this.svg = $('#svg'); this.vp = $('#vp');
     this.layBottom = $('#layBottom'); this.layComps = $('#layComps'); this.layWires = $('#layWires');
@@ -297,6 +309,25 @@ class App {
     $('#btnRight').addEventListener('click', () => { $('#rightPane').classList.toggle('open'); $('#leftPane').classList.remove('open'); });
     $('#fileIn').addEventListener('change', e => this.importFile(e));
 
+    // share dialog
+    const shareBox = $('#shareBox');
+    $('#shareClose').addEventListener('click', () => shareBox.classList.remove('open'));
+    shareBox.addEventListener('click', e => { if (e.target === shareBox) shareBox.classList.remove('open'); });
+    $('#btnCopy').addEventListener('click', () => this.copyShare());
+    $('#btnNativeShare').addEventListener('click', () => { navigator.share({ title: 'PinSketch circuit', url: $('#shareUrl').value }).catch(() => { /* cancelled */ }); });
+    // hints: click one to select the part it is about; ✕ hides it
+    this.banner.addEventListener('click', e => {
+      const x = e.target.closest('[data-dismiss]');
+      if (x) { this.dismissed.add(x.dataset.dismiss); this._hintSig = null; this.needVis = true; return; }
+      const h = e.target.closest('[data-comp]');
+      const c = h && this.circ.comps.find(k => k.id === h.dataset.comp);
+      if (c) { this.select({ comp: c }); this.rightTab('props'); }
+    });
+    // goals: the chip on the canvas opens the lesson panel (on phones it is hidden)
+    $('#goalChip').addEventListener('click', () => { this.rightTab('lesson'); $('#rightPane').classList.add('open'); $('#leftPane').classList.remove('open'); });
+    $('#goals').addEventListener('click', e => { if (e.target.closest('#goalReset')) this.resetGoals(); });
+    $('#notice').addEventListener('click', e => { if (e.target.closest('[data-ok]')) $('#notice').classList.remove('show'); });
+
     // tabs
     $$('[data-ltab]').forEach(b => b.addEventListener('click', () => this.leftTab(b.dataset.ltab)));
     $$('[data-rtab]').forEach(b => b.addEventListener('click', () => this.rightTab(b.dataset.rtab)));
@@ -381,6 +412,7 @@ class App {
       case 'fit': this.fit(); break;
       case 'export': this.exportFile(); break;
       case 'import': $('#fileIn').click(); break;
+      case 'share': this.openShare(); break;
       case 'runall': this.runAll(); break;
       case 'stopall': this.stopAll(); break;
     }
@@ -574,7 +606,7 @@ class App {
 
   /* ======================= simulation loop ======================= */
   markDirty() { this.dirty = true; }
-  solve() { this.solver.run(); this.dirty = false; this.needVis = true; }
+  solve() { this.solver.run(); this.dirty = false; this.needVis = true; this.solveCount++; }
   ensureSolved() { if (this.dirty) this.solve(); }
   frame() {
     const now = performance.now(), S = this.solver;
@@ -583,6 +615,7 @@ class App {
     if (this.dirty) this.solve();
     if (S.hasCaps() || S.av) { S.analogStep(dt); this.solve(); } // capacitors: advance real time
     if (this.needVis) this.refreshVisuals();
+    this.checkGoals(now);
     this.updateSound();
     requestAnimationFrame(() => this.frame());
   }
@@ -607,18 +640,85 @@ class App {
       g.querySelectorAll('.wend').forEach(p => p.setAttribute('fill', col));
     }
     this.renderFlow();
-    const S = this.solver, msgs = [];
-    if (S.shorts) msgs.push('⚠ Short circuit! A HIGH and a LOW are connected directly. Check the magenta/red wires.');
-    if (S.oscillating) msgs.push('⚠ The circuit is oscillating (an output feeds back into itself).');
-    for (const c of this.circ.comps) if (PARTS[c.type].pinNames && c.vis && !c.vis.pw && !msgs.some(m => m.includes('IC'))) msgs.push('ℹ An IC is not powered: connect its VCC pin to + and its GND pin to −.');
-    if (this.circ.comps.some(c => c.vis && c.vis.burnt)) msgs.push('💥 Too much voltage! A part has burnt out. Lower the battery voltage or use a part rated for it.');
-    this.banner.innerHTML = msgs.map(m => `<div>${m}</div>`).join('');
-    this.banner.style.display = msgs.length ? 'block' : 'none';
+    this.renderHints();
     if (this.hoverKey) this.showHoverInfo(this.hoverKey, true);
     const now = performance.now();
     if (this.rtab === 'props' && this.sel && this.sel.comp && (!this._lastPinRefresh || now - this._lastPinRefresh > 250)) { this._lastPinRefresh = now; this.updatePinTable(); }
     const running = [...this.mcus.values()].filter(m => m.alive).length;
     $('#simStatus').innerHTML = '● Live simulation' + (running ? ` · <b>${running} board${running > 1 ? 's' : ''} running</b>` : '');
+  }
+
+  /* ======================= hints ======================= */
+  hintList() {
+    const S = this.solver;
+    if (typeof diagnose !== 'function') { // fallback when hints.js is not loaded (video maker)
+      const out = [];
+      if (S.shorts) out.push({ kind: 'error', text: 'Short circuit! A HIGH and a LOW are connected directly.' });
+      if (this.circ.comps.some(c => c.vis && c.vis.burnt)) out.push({ kind: 'error', text: 'Too much voltage! A part has burnt out.' });
+      return out;
+    }
+    const extra = [];
+    for (const m of this.mcus.values()) if (m.alive) for (const w of m.warned) extra.push({ kind: 'warn', text: w, comp: m.c });
+    return diagnose(this.circ, S, extra);
+  }
+  renderHints() {
+    const ICON = { error: '⛔', warn: '⚠', info: '💡' };
+    const list = this.hintList().filter(h => !this.dismissed.has(h.text));
+    const shown = list.slice(0, 3);
+    const sig = JSON.stringify(shown.map(h => [h.kind, h.text, h.comp && h.comp.id])) + list.length;
+    if (sig === this._hintSig) return;
+    this._hintSig = sig;
+    this.banner.innerHTML = shown.map(h => `<div class="hint ${h.kind}"${h.comp ? ` data-comp="${esc(h.comp.id)}" title="Click to select this part"` : ''}>
+      <span class="hi-ic">${ICON[h.kind]}</span><span class="hi-tx">${esc(h.text)}</span><button class="hi-x" data-dismiss="${esc(h.text)}" title="Hide this hint" aria-label="Hide this hint">✕</button></div>`).join('')
+      + (list.length > 3 ? `<div class="hint more">+ ${list.length - 3} more</div>` : '');
+    this.banner.style.display = shown.length ? 'block' : 'none';
+    for (const h of shown) if (h.kind !== 'info') track('hint_shown', { lesson: this.demoId, hint: h.text.slice(0, 40) }, { once: true });
+  }
+
+  /* ======================= lesson goals ======================= */
+  goalStore() { try { return JSON.parse(localStorage.getItem('pinsketch-goals') || '{}') || {}; } catch (e) { return {}; } }
+  setGoals(id) {
+    const has = typeof GoalTracker === 'function' && id && LESSON_GOALS[id];
+    this.goals = has ? new GoalTracker(id, this.goalStore()[id]) : null;
+    this._goalSolve = -1;
+    this.renderGoals();
+  }
+  saveGoals() {
+    if (!this.goals) return;
+    const st = this.goalStore(); st[this.goals.id] = [...this.goals.done];
+    try { localStorage.setItem('pinsketch-goals', JSON.stringify(st)); } catch (e) { /* ignore */ }
+  }
+  resetGoals() { if (!this.goals) return; this.goals = new GoalTracker(this.goals.id, []); this.saveGoals(); this._goalSolve = -1; this.renderGoals(); }
+  checkGoals(now) {
+    const G = this.goals;
+    if (!G || G.complete || this._goalSolve === this.solveCount || now - (this._goalT || 0) < 200) return;
+    this._goalT = now; this._goalSolve = this.solveCount;
+    const fresh = G.evaluate(this.circ, this.solver);
+    if (!fresh.length) return;
+    this.saveGoals(); this.renderGoals();
+    if (G.complete) {
+      this.toast('🎉 Lesson complete! Pick the next one in 🎓 Demos.');
+      track('lesson_complete', { lesson: G.id });
+    } else {
+      this.toast('✅ ' + G.goals[fresh[fresh.length - 1]].text.split('.')[0]);
+      for (const i of fresh) track('goal_done', { lesson: G.id, goal: i });
+    }
+  }
+  renderGoals() {
+    const box = $('#goals'), chip = $('#goalChip'), G = this.goals;
+    if (!box) return;
+    if (!G) { box.innerHTML = ''; box.style.display = 'none'; chip.style.display = 'none'; return; }
+    const cur = G.current(), n = G.goals.length, k = G.done.size;
+    const first = G.id === DEMOS[0].id && k === 0;
+    box.style.display = 'block';
+    box.classList.toggle('done', G.complete);
+    box.innerHTML = `<div class="goals-h"><b>${G.complete ? '🎉 Lesson complete' : first ? '👋 Start here' : '🎯 Your goals'}</b><span>${k} / ${n}</span></div>
+      ${first ? '<p class="small">New to PinSketch? Do these steps on the circuit. Each one ticks itself when you get it right.</p>' : ''}
+      <ol>${G.goals.map((g, i) => `<li class="${G.done.has(i) ? 'ok' : i === cur ? 'cur' : ''}"><span class="gk">${G.done.has(i) ? '✓' : i + 1}</span><span>${esc(g.text)}</span></li>`).join('')}</ol>
+      ${k ? '<button class="linkbtn" id="goalReset">↺ Start the goals again</button>' : ''}`;
+    chip.style.display = '';
+    chip.classList.toggle('done', G.complete);
+    chip.innerHTML = G.complete ? '🎉 Done' : `🎯 ${k}/${n}<span>${esc(G.goals[cur].text.split('.')[0])}</span>`;
   }
 
   /* ======================= pointer handling ======================= */
@@ -865,7 +965,7 @@ class App {
     if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); this.deleteSel(); }
     else if (k === 'e' || k === 'E') this.setEdit(!this.edit);
     else if (k === 'r' || k === 'R') this.rotateSel();
-    else if (k === 'Escape') { if (this.drag && this.drag.type === 'wire') this.cancelWire(); else this.select(null); $('#help').classList.remove('open'); }
+    else if (k === 'Escape') { if (this.drag && this.drag.type === 'wire') this.cancelWire(); else this.select(null); $('#help').classList.remove('open'); $('#shareBox').classList.remove('open'); }
     else if (k === '+' || k === '=') this.zoomAt(1.2);
     else if (k === '-') this.zoomAt(0.83);
     else if (k === 'f' || k === 'F') this.fit();
@@ -939,16 +1039,18 @@ class App {
   saveSoon() {
     clearTimeout(this._saveT);
     this._saveT = setTimeout(() => {
-      try { localStorage.setItem(this.storeKey, JSON.stringify({ v: 1, demo: this.demoId, circuit: this.circ.toJSON() })); } catch (e) { /* storage may be unavailable */ }
+      try { localStorage.setItem(this.storeKey, JSON.stringify({ v: 1, demo: this.demoId, circuit: this.circ.toJSON(), untrusted: this.untrustedCode || undefined })); } catch (e) { /* storage may be unavailable */ }
     }, 400);
   }
   loadInitial() {
+    const cm = /[#&]c=([\w.-]+)/.exec(location.hash || '');
+    if (cm && typeof decodeShare === 'function' && this.openShared(cm[1])) return;
     const hm = /demo=([\w-]+)/.exec(location.hash || '');
     if (hm && DEMOS.some(d => d.id === hm[1] && d.level === this.level)) { this.loadDemo(hm[1], true); return; }
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(this.storeKey) || 'null'); } catch (e) { saved = null; }
     if (saved && saved.circuit && saved.circuit.comps && saved.circuit.comps.length) {
-      this.circ.load(saved.circuit); this.demoId = saved.demo;
+      this.circ.load(saved.circuit); this.demoId = saved.demo; this.untrustedCode = !!saved.untrusted;
       this.renderAll();
       requestAnimationFrame(() => this.fit());
       const d = DEMOS.find(x => x.id === this.demoId);
@@ -961,6 +1063,7 @@ class App {
   }
   loadDemo(id, initial) {
     this.stopAll(true);
+    this.untrustedCode = false; // lesson code is ours
     if (!initial) this.pushUndo();
     if (id === '__blank') {
       this.circ.load({ comps: [], wires: [] });
@@ -992,16 +1095,76 @@ class App {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     track('file_save', { lesson: this.demoId, parts: this.circ.comps.length });
   }
+  /* ---- share links ---- */
+  shareUrl() { return location.href.split('#')[0] + '#c=' + encodeShare(this.level, this.circ.toJSON(), this.demoId); }
+  openShare() {
+    if (!this.circ.comps.length) { this.toast('Add some parts first, then share.'); return; }
+    const url = this.shareUrl(), code = hasCode(this.circ.toJSON());
+    $('#shareUrl').value = url;
+    $('#btnWhatsApp').href = 'https://wa.me/?text=' + encodeURIComponent('Open my circuit in PinSketch: ' + url);
+    $('#btnNativeShare').hidden = !navigator.share;
+    const notes = [];
+    if (code) notes.push('This circuit has Arduino code. Whoever opens it sees the code first and decides when to run it.');
+    if (/^file:/.test(location.href)) notes.push('You opened PinSketch from a file on this computer, so this link only works here. Share from https://pinsketch.github.io/ to send it to others.');
+    else if (url.length > 6000) notes.push('This link is long. If a chat app cuts it off, use 💾 Save and send the file instead.');
+    $('#shareNote').textContent = notes.join(' ');
+    $('#shareBox').classList.add('open');
+    const inp = $('#shareUrl'); inp.focus(); inp.select();
+    track('share_create', { lesson: this.demoId, len: url.length, code });
+  }
+  copyShare() {
+    const inp = $('#shareUrl'), url = inp.value, done = () => this.toast('📋 Link copied. Paste it in a chat or email.');
+    const fallback = () => { inp.focus(); inp.select(); try { document.execCommand('copy'); done(); } catch (e) { this.toast('Select the link and copy it (Ctrl+C).'); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback); else fallback();
+  }
+  openShared(code) {
+    const clearHash = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } };
+    let r;
+    try { r = decodeShare(code); } catch (err) {
+      clearHash();
+      setTimeout(() => this.showNotice(`<b>⚠ This share link doesn't work.</b> ${esc(err.message)}. Ask the sender to copy the whole link again.`), 50);
+      track('share_open', { ok: false });
+      return false;
+    }
+    if (r.level !== this.level) { location.replace((r.level === 'advanced' ? 'advanced.html' : 'beginner.html') + location.hash); return true; }
+    // keep the student's own autosaved circuit one Undo away
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(this.storeKey) || 'null'); } catch (e) { saved = null; }
+    const had = !!(saved && saved.circuit && saved.circuit.comps && saved.circuit.comps.length);
+    if (had) this.undoStack.push(JSON.stringify(saved.circuit));
+    this.circ.load(r.circuit);
+    const lesson = r.lesson && DEMOS.find(d => d.id === r.lesson && d.level === this.level);
+    this.demoId = lesson ? lesson.id : null;
+    this.untrustedCode = hasCode(r.circuit);
+    this.showLesson(lesson || null);
+    this.select(null); this.renderAll(); this.saveSoon();
+    requestAnimationFrame(() => this.fit());
+    if (this.adv) this.refreshBoardSel();
+    clearHash();
+    this.showNotice('<b>📩 You opened a shared circuit.</b> This is your own copy: your changes do not affect the sender.'
+      + (this.untrustedCode ? '<br>⚠ It contains <b>Arduino code</b>, which runs in your browser. It will not start by itself: read it in <b>💻 Code</b> first, then press <b>▶ Run code</b>.' : '')
+      + (had ? '<br>Your previous circuit is one <b>↶ Undo</b> away.' : ''));
+    track('share_open', { ok: true, lesson: this.demoId, code: this.untrustedCode });
+    return true;
+  }
+  showNotice(html) {
+    const n = $('#notice'); if (!n) return;
+    n.innerHTML = `<div>${html}</div><button class="tbtn" data-ok>OK</button>`;
+    n.classList.add('show');
+  }
+
   importFile(e) {
     const f = e.target.files[0]; if (!f) return;
     const rd = new FileReader();
     rd.onload = () => {
       try {
         const data = JSON.parse(rd.result);
-        const circ = data.circuit || data;
-        if (!circ.comps) throw new Error('Not a circuit file');
+        const raw = data && typeof data === 'object' && data.circuit ? data.circuit : data;
+        const circ = typeof sanitizeCircuit === 'function' ? sanitizeCircuit(raw) : raw;
+        if (!circ || !Array.isArray(circ.comps)) throw new Error('Not a circuit file');
         this.pushUndo(); this.stopAll(true);
         this.circ.load(circ); this.demoId = null; this.showLesson(null);
+        this.untrustedCode = typeof hasCode === 'function' && hasCode(circ);
         this.select(null); this.renderAll(); this.saveSoon(); this.fit();
         if (this.adv) this.refreshBoardSel();
         track('file_open', { parts: circ.comps.length });
@@ -1013,6 +1176,7 @@ class App {
 
   /* ======================= side panels ======================= */
   showLesson(d) {
+    this.setGoals(d ? d.id : null);
     const el = $('#lesson');
     if (d) {
       const v = typeof VIDEOS !== 'undefined' && VIDEOS.find(x => x.id === d.id);
@@ -1139,6 +1303,10 @@ class App {
   }
   runBoard(c) {
     if (!c) return;
+    if (this.untrustedCode) {
+      if (!confirm('This code came from a shared link or file, not from PinSketch.\n\nIt runs inside this browser tab. Only run code from people you trust.\n\nRun it now?')) return;
+      this.untrustedCode = false; this.saveSoon();
+    }
     if (this.mcus.has(c.id)) this.mcus.get(c.id).stop();
     const m = new MCU(this, c);
     this.mcus.set(c.id, m);

@@ -13,7 +13,10 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - `js/parts.js`: every component (pins, drawing and behaviour). Add a new part with `defPart(...)`, or a new chip with `defIC(...)`.
 - `js/mcu.js`: Arduino C++ → JavaScript translator, plus the Arduino and ESP8266 runtime (pins, PWM, Serial, LiquidCrystal_I2C, WiFi, ESP8266WebServer).
 - `js/demos.js`: lessons and demo circuits. Add one with `demo({...})`.
-- `js/app.js`: editor UI (drag and drop, wiring, undo, panels, autosave to localStorage).
+- `js/goals.js`: lesson goals that tick themselves when the student gets a step right (`LESSON_GOALS`). Each goal has a `check` (reads the live circuit) and a `solve` (used by the tests to prove the goal can be reached).
+- `js/hints.js`: `diagnose()` turns what the solver detects (short circuits, burnt parts, chips without power, reversed LEDs, unconnected gate inputs) into plain-language hints shown on the canvas.
+- `js/share.js`: share links. The whole circuit is compressed into the link (`#c=...`), so no server is needed. Circuits from links and files are cleaned by `sanitizeCircuit()` before they load.
+- `js/app.js`: editor UI (drag and drop, wiring, undo, panels, autosave to localStorage, share dialog, goal checklist, hint banner).
 - `css/style.css`: all styles.
 
 ## Simulation model (simplified, for teaching)
@@ -27,6 +30,11 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 - Bulbs in series share brightness, LEDs conduct one way only, and resistors pass a "weak" level (for pull-ups and pull-downs).
 - 74HC chips need VCC and GND connected before they work.
 
+## Share links
+- **🔗 Share** in the toolbar copies a link that contains the whole circuit. Opening it loads a copy; the student's own previous circuit stays one Undo away.
+- Arduino/ESP8266 code from a link or a file never starts by itself. The first ▶ Run asks for confirmation, because that code runs as JavaScript in the page.
+- Links work across the beginner and advanced pages (the page redirects to the right level). Links made from a `file://` copy only work on that computer.
+
 ## Video tutorials
 - `tutorials.html` lists all 46 videos (17 beginner, 29 advanced). Each lesson's video also appears at the top of its Lesson panel.
 - The videos are in `videos/` (`<lesson-id>.mp4` plus a `.jpg` poster) and listed in `js/videos.js`.
@@ -34,10 +42,10 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 
 ## Tests
 - Open `tests/index.html` in a browser (double-click works). It runs the real circuit engine on every part and every lesson: each lesson must build without warnings and survive save → open; key lessons are checked against real behaviour (truth tables, every 4-bit sum on the 74HC283, the SR latch, 555 timing, Arduino translation).
-- `node tests/run-node.js` runs the same tests in Node. GitHub runs them on every push (`.github/workflows/tests.yml`).
+- `node tests/run-node.js` runs the same tests in Node. Besides behaviour, the tests check that every share link round-trips, every lesson goal can be reached in order, and no lesson shows a hint when untouched. GitHub runs them on every push (`.github/workflows/tests.yml`).
 - Add a test in `tests/specs.js`. `Sim.demo(id)` builds a lesson; `find`, `set`, `press`, `dip`, `advance(ms)` and `lit` drive it.
 
 ## Analytics
-- `js/analytics.js` sends anonymous events (`page_view`, `lesson_open`, `first_wire`, `part_add`, `board_run`, `file_save`, `file_open`, `video_play`) to Supabase. Only a random per-tab id is stored, never names or circuits.
+- `js/analytics.js` sends anonymous events (`page_view`, `lesson_open`, `first_wire`, `part_add`, `board_run`, `file_save`, `file_open`, `video_play`, `share_create`, `share_open`, `goal_done`, `lesson_complete`, `hint_shown`) to Supabase. Only a random per-tab id is stored, never names or circuits.
 - Setup: run `supabase/schema.sql` once in the Supabase SQL Editor, then put the project's **publishable (anon) key** in `ANALYTICS.key`. It is off until the key is set, on `localhost`/`file://` (add `?track=1` to test) and when Do Not Track is on.
 - Example queries (funnel, top lessons, phone vs computer) are at the bottom of `supabase/schema.sql`.
