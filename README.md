@@ -12,7 +12,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 ## Files
 - `js/core.js`: circuit engine. Grid points are joined into nets, each net gets a logic level, and lamps light when there is a current path from + to −.
 - `js/parts.js`: every component (pins, drawing and behaviour). Add a new part with `defPart(...)`, or a new chip with `defIC(...)`.
-- `js/mcu.js`: Arduino C++ → JavaScript translator, plus the Arduino and ESP8266 runtime (pins, PWM, Serial, LiquidCrystal_I2C, WiFi, ESP8266WebServer).
+- `js/mcu-run.js`: Arduino C++ → JavaScript translator and the Arduino/ESP8266 API (pins, PWM, Serial, LiquidCrystal_I2C, WiFi, ESP8266WebServer). In the browser it runs inside a locked-down Web Worker, so code from links or hand-ins cannot reach the page, storage or the network. `js/mcu.js` is the page's side: it starts the worker, checks every command, and drives the simulated circuit. `vbrowser.html` is the sealed page that shows an ESP8266's web pages.
 - `js/demos.js`: lessons and demo circuits. Add one with `demo({...})`.
 - `js/goals.js`: lesson goals that tick themselves when the student gets a step right (`LESSON_GOALS`). Each goal has a `check` (reads the live circuit) and a `solve` (used by the tests to prove the goal can be reached).
 - `js/hints.js`: `diagnose()` turns what the solver detects (short circuits, burnt parts, chips without power, reversed LEDs, unconnected gate inputs) into plain-language hints shown on the canvas.
@@ -40,7 +40,7 @@ A breadboard circuit simulator for teaching electronics and digital logic. It ru
 
 ## Share links
 - **🔗 Share** in the toolbar copies a link that contains the whole circuit. Opening it loads a copy; the student's own previous circuit stays one Undo away.
-- Arduino/ESP8266 code from a link or a file never starts by itself. The first ▶ Run asks for confirmation, because that code runs as JavaScript in the page.
+- Arduino/ESP8266 code from a link, a file or a hand-in never starts by itself. When it runs, it runs in a sealed sandbox (a Web Worker with no access to the page, sign-in, storage or network). Every page also has a Content Security Policy that only allows PinSketch's own script files.
 - Links work across the beginner and advanced pages (the page redirects to the right level). Links made from a `file://` copy only work on that computer.
 
 ## Video tutorials

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The ESP8266 "virtual browser". The lab loads this page in a sandboxed frame (its own sealed
+     origin) and sends it the HTML the student's web server produced. The policy below forbids every
+     network request, outside image, font, frame or form target, so that HTML can only show itself. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; worker-src 'none'">
+<title>Virtual browser</title>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  addEventListener('message', function (e) {
+    if (e.source !== parent || !e.data || typeof e.data.vbHtml !== 'string') return;
+    document.open();
+    document.write(e.data.vbHtml);
+    document.close();
+  });
+})();
+</script>
+</body>
+</html>

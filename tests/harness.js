@@ -58,7 +58,7 @@ class Sim {
   appShim() {
     const sim = this, S = this.S;
     return {
-      clock: this.clock, solver: S, circ: this.circ,
+      clock: this.clock, solver: S, circ: this.circ, inProcess: true, // the browser runs code in a sandboxed worker; tests run the same runner here
       serialWrite: (c, t) => { sim.serial += t || ''; },
       markDirty: () => { sim.dirty = true; },
       ensureSolved: () => { if (sim.dirty) sim.run(); },
@@ -93,7 +93,7 @@ class Sim {
     }
     return this;
   }
-  type(text) { for (const m of this.mcus) if (m.alive) m.serialIn += text + '\n'; return this; } // Serial Monitor → Send
+  type(text) { for (const m of this.mcus) if (m.alive) m.sendSerial(text + '\n'); return this; } // Serial Monitor → Send
   async http(path) { // a page request from the Wi-Fi tab
     const m = this.mcus.find(x => x.server && x.server.started);
     if (!m) throw new Error('no web server running');

@@ -478,3 +478,54 @@ if (typeof __read === 'function') {
     }
   });
 }
+
+/* ============ sandbox and page safety ============ */
+test('sandbox: the translator refuses import and awaits pin reads and time', () => {
+  let msg = ''; try { transpileArduino('void setup() { import("x"); }'); } catch (e) { msg = e.message; }
+  assert(/import/.test(msg), 'import should be refused');
+  assert(!/import/.test(transpileArduino('void setup() { Serial.println("import ok in a string"); }').replace(/"[^"]*"/g, '')), 'a string may say import');
+  const js = transpileArduino('void loop() { if (digitalRead(2) == HIGH && millis() > 5) { int v = analogRead(A0); } }');
+  assert(/await digitalRead\(2\)/.test(js) && /await millis\(\)/.test(js) && /await analogRead\(A0\)/.test(js), js);
+});
+test('sandbox: a board stops when its code sends a command the simulator does not know', async () => {
+  const sim = Sim.demo('u-blink'); await sim.boot();
+  const m = sim.mcus[0];
+  assert(m.alive, 'board should run');
+  let threw = null; try { m.exec('eval', ['alert(1)']); } catch (e) { threw = e; }
+  assert(threw === MCU_RT.STOP && !m.alive, 'unknown command must stop the board');
+  assert(/does not accept/.test(sim.serial), sim.serial);
+  await sim.boot(); const m2 = sim.mcus[0];
+  threw = null; try { m2.exec('digitalWrite', [{ toString() { return 13; } }, 1]); } catch (e) { threw = e; }
+  assert(threw === MCU_RT.STOP && !m2.alive, 'objects as arguments must stop the board');
+});
+test('sandbox: the worker lockdown leaves only plain JavaScript', () => {
+  const proto = { fetch() {}, importScripts() {}, indexedDB: {}, postMessage() {} };
+  const g = Object.assign(Object.create(proto), { Math, JSON, Promise, setTimeout() {}, localStorage: {}, navigator: {} });
+  const F = Function.prototype.constructor;
+  // run on a copy of the global shape; the real Function.prototype is restored afterwards
+  const fp = Object.getOwnPropertyDescriptor(Function.prototype, 'constructor');
+  const protos = [function () { }, async function () { }, function* () { }, async function* () { }].map(f => Object.getPrototypeOf(f));
+  const saved = protos.map(p => Object.getOwnPropertyDescriptor(p, 'constructor'));
+  const realDefine = Object.defineProperty;
+  Object.defineProperty = (o, k, d) => protos.includes(o) && k === 'constructor' ? o : realDefine(o, k, d); // keep the test runner working
+  try { MCU_RT.lockdown(g); } finally { Object.defineProperty = realDefine; }
+  for (const k of ['fetch', 'importScripts', 'indexedDB', 'postMessage', 'setTimeout', 'localStorage', 'navigator']) assert(g[k] === undefined, k + ' left');
+  assert(g.Math === Math && g.JSON === JSON && g.Promise === Promise, 'plain JavaScript kept');
+  assert(Function.prototype.constructor === F && fp && saved.length === 4, 'test runner untouched');
+});
+if (typeof __read === 'function') {
+  test('safety: every page has a Content Security Policy and no inline script', () => {
+    for (const f of ['index.html', 'beginner.html', 'advanced.html', 'tutorials.html', 'progress.html', 'privacy.html', 'classes.html']) {
+      const h = __read(f);
+      const m = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(h);
+      assert(m, f + ': no policy');
+      assert(/script-src 'self'/.test(m[1]) && !/unsafe-inline'?[^;]*;?/.test(m[1].split(';').find(d => d.trim().startsWith('script-src'))), f + ': scripts must be own files only');
+      assert(/object-src 'none'/.test(m[1]) && /base-uri 'none'/.test(m[1]), f + ': object/base');
+      assert(!/<script>/.test(h) && !/ on[a-z]+="/.test(h), f + ': inline script or handler');
+      if (/unsafe-eval/.test(m[1])) assert(/beginner|advanced/.test(f), f + ': only the labs compile Arduino code');
+    }
+    const vb = __read('vbrowser.html');
+    assert(/default-src 'none'/.test(vb) && /form-action 'none'/.test(vb), 'virtual browser must not reach the network');
+    assert(/sandbox="allow-scripts allow-forms"/.test(__read('js/app.js')), 'virtual browser frame must stay sandboxed (no allow-same-origin)');
+  });
+}
