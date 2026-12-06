@@ -24,3 +24,7 @@ node_modules/
 
 # Local dev server config for Claude
 .claude/
+# local test browser profiles and scratch output
+pprof*/
+*.log
+node_modules/
