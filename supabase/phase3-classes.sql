@@ -103,14 +103,32 @@ alter table public.classes alter column code set default public.new_class_code()
 -- ---------------------------------------------------------------
 -- actions that need more than a plain insert
 -- ---------------------------------------------------------------
--- a student joins with a code (they cannot read classes they are not in, so this looks it up for them)
+-- wrong join codes are counted, so codes cannot be guessed by trying many (10 wrong per hour per account)
+create table if not exists public.join_attempts (
+  user_id  uuid not null references auth.users (id) on delete cascade,
+  at       timestamptz not null default now()
+);
+create index if not exists join_attempts_idx on public.join_attempts (user_id, at);
+alter table public.join_attempts enable row level security;
+revoke all on public.join_attempts from anon, authenticated;
+
+-- a student joins with a code (they cannot read classes they are not in, so this looks it up for them).
+-- A wrong code returns no row instead of an error, so that the attempt stays counted.
 create or replace function public.join_class(join_code text)
 returns table (id uuid, name text) language plpgsql security definer set search_path = '' as $$
-declare k public.classes;
+declare k public.classes; c text;
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
-  select * into k from public.classes c where c.code = upper(regexp_replace(coalesce(join_code, ''), '[^A-Za-z0-9]', '', 'g'));
-  if k.id is null or k.archived then raise exception 'No class has this code. Check it with your teacher.'; end if;
+  delete from public.join_attempts a where a.user_id = auth.uid() and a.at < now() - interval '1 day';
+  if (select count(*) from public.join_attempts a where a.user_id = auth.uid() and a.at > now() - interval '1 hour') >= 10 then
+    raise exception 'Too many wrong codes. Wait an hour, then check the code with your teacher.';
+  end if;
+  c := upper(regexp_replace(coalesce(join_code, ''), '[^A-Za-z0-9]', '', 'g'));
+  select * into k from public.classes cl where cl.code = c;
+  if k.id is null or k.archived then
+    insert into public.join_attempts (user_id) values (auth.uid());
+    return;
+  end if;
   if k.teacher_id = auth.uid() then raise exception 'This is your own class.'; end if;
   if not k.joining_open and not exists (select 1 from public.class_members m where m.class_id = k.id and m.student_id = auth.uid()) then
     raise exception 'This class is not taking new students. Ask your teacher to open joining.';

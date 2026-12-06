@@ -4,6 +4,22 @@
  * Any element with [data-theme-toggle] switches the theme; CSS shows the matching icon.
  */
 'use strict';
+// Another website must not show PinSketch inside its own page (clickjacking: tricking someone into
+// clicking Delete or Sign out through a disguised frame). In a foreign frame, show only a link.
+(function () {
+  let foreign = false;
+  try { foreign = window.top !== window.self && window.top.location.origin !== window.location.origin; } catch (e) { foreign = true; }
+  if (!foreign) return;
+  document.documentElement.style.display = 'none';
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.textContent = '';
+    const a = document.createElement('a');
+    a.href = location.href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open PinSketch in its own tab';
+    a.style.cssText = 'font:16px system-ui,sans-serif;display:block;padding:24px';
+    document.body.appendChild(a);
+    document.documentElement.style.display = '';
+  });
+})();
 (function () {
   const KEY = 'pinsketch-theme', root = document.documentElement;
   let saved = null;

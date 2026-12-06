@@ -1,5 +1,7 @@
 /* PinSketch — editor & UI */
 'use strict';
+// where PinSketch's files are (the video maker loads app.js from two folders down)
+const APP_BASE = ((document.currentScript && document.currentScript.src) || '').replace(/js\/app\.js(\?.*)?$/, '');
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const $ = (s, r) => (r || document).querySelector(s);
@@ -406,7 +408,7 @@ class App {
       $('#btnRun').addEventListener('click', () => this.runBoard(this.codeComp()));
       $('#btnStop').addEventListener('click', () => this.stopBoard(this.codeComp()));
       $('#btnSerClear').addEventListener('click', () => { $('#serial').innerHTML = ''; });
-      const send = () => { const v = $('#serIn').value; for (const m of this.mcus.values()) if (m.alive) m.serialIn += v + '\n'; this.serialWrite(null, '» ' + v + '\n', 'sent'); $('#serIn').value = ''; };
+      const send = () => { const v = $('#serIn').value; for (const m of this.mcus.values()) if (m.alive) m.sendSerial(v + '\n'); this.serialWrite(null, '» ' + v + '\n', 'sent'); $('#serIn').value = ''; };
       $('#btnSerSend').addEventListener('click', send);
       $('#serIn').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
       $('#btnGo').addEventListener('click', () => this.navigate($('#url').value));
@@ -1165,7 +1167,7 @@ class App {
       $('#serial').innerHTML = '';
       this.refreshBoardSel();
       if (this.circ.comps.some(c => PARTS[c.type].mcu)) setTimeout(() => this.runAll(), 300);
-      const fr = $('#browser'); if (fr) fr.srcdoc = this.browserMsg('No web page yet', 'Run an ESP8266 web-server sketch.');
+      const fr = $('#browser'); if (fr) this.showPage(this.browserMsg('No web page yet', 'Run an ESP8266 web-server sketch.'));
     }
   }
   exportFile() {
@@ -1358,7 +1360,7 @@ class App {
     if (this.adv) this.refreshBoardSel();
     clearHash();
     this.showNotice('<b>You opened a shared circuit.</b> This is your own copy: your changes do not affect the sender.'
-      + (this.untrustedCode ? '<br>It contains <b>Arduino code</b>, which runs in your browser. It will not start by itself: read it in the <b>Code</b> tab first, then press <b>Run code</b>.' : '')
+      + (this.untrustedCode ? '<br>It contains <b>Arduino code</b>. It will not start by itself: press <b>Run code</b> when you are ready. The code runs in a sealed sandbox, so it can only control the simulated board.' : '')
       + (had ? '<br>Your previous circuit is one <b>Undo</b> away.' : ''));
     track('share_open', { ok: true, lesson: this.demoId, code: this.untrustedCode });
     return true;
@@ -1492,7 +1494,7 @@ class App {
     this.solve();
     for (const c of this.circ.comps) c._vk = null;
     this.needVis = true;
-    out.innerHTML = tt([...ins.map((c, i) => name(c, i, 'In')), ...outs.map((c, i) => name(c, i, 'Out'))], rows) +
+    out.innerHTML = tt([...ins.map((c, i) => esc(name(c, i, 'In'))), ...outs.map((c, i) => esc(name(c, i, 'Out')))], rows) + // labels come from the circuit, which may come from a link
       `<p class="small muted">Inputs: ${ins.map((c, i) => esc(name(c, i, 'In')) + ' (' + esc(PARTS[c.type].name) + ')').join(', ')}</p>`;
   }
 
@@ -1522,10 +1524,9 @@ class App {
   }
   runBoard(c) {
     if (!c) return;
-    if (this.untrustedCode) {
-      if (!confirm('This code came from a shared link or file, not from PinSketch.\n\nIt runs inside this browser tab. Only run code from people you trust.\n\nRun it now?')) return;
-      this.untrustedCode = false; this.saveSoon();
-    }
+    // code from a link, file or hand-in never starts by itself; pressing Run is the go-ahead.
+    // It runs in a sealed worker (js/mcu-run.js), so it can only drive the simulated board.
+    if (this.untrustedCode) { this.untrustedCode = false; this.saveSoon(); }
     if (this.mcus.has(c.id)) this.mcus.get(c.id).stop();
     const m = new MCU(this, c);
     this.mcus.set(c.id, m);
@@ -1569,7 +1570,7 @@ class App {
   /* ---- ESP8266 virtual browser ---- */
   browserServer(mcu, server) {
     if (!this.adv) return;
-    if (!server) { if (this.webMcu === mcu) { this.webMcu = null; const fr = $('#browser'); if (fr) fr.srcdoc = this.browserMsg('Server stopped', 'The ESP8266 is not running.'); $('#wifiState').classList.add('off'); } return; }
+    if (!server) { if (this.webMcu === mcu) { this.webMcu = null; const fr = $('#browser'); if (fr) this.showPage(this.browserMsg('Server stopped', 'The ESP8266 is not running.')); $('#wifiState').classList.add('off'); } return; }
     this.webMcu = mcu;
     const api = mcu.c.st.wifi;
     if (server.started && api) {
@@ -1578,6 +1579,13 @@ class App {
       $('#wifiState').classList.remove('off');
       if (!mcu._navigated) { mcu._navigated = true; setTimeout(() => this.navigate('/'), 200); }
     }
+  }
+  // the virtual browser: a sealed page (vbrowser.html) that is handed the HTML to show
+  showPage(html) {
+    const fr = $('#browser'); if (!fr) return;
+    const tok = this._vbTok = (this._vbTok || 0) + 1;
+    fr.onload = () => { if (tok === this._vbTok) { fr.onload = null; fr.contentWindow.postMessage({ vbHtml: String(html) }, '*'); } };
+    fr.src = APP_BASE + 'vbrowser.html?v=' + tok;
   }
   browserMsg(t, s) {
     return `<html><body style="font-family:system-ui,sans-serif;background:#f8fafc;color:#334155;display:flex;align-items:center;justify-content:center;height:90vh;text-align:center"><div><div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8">Virtual browser</div><h3>${esc(t)}</h3><p>${esc(s)}</p></div></body></html>`;
@@ -1589,18 +1597,18 @@ class App {
     if (!path.startsWith('/')) path = '/' + path;
     const m = this.webMcu;
     if (!m || !m.alive || !m.server || !m.server.started || !m.c.st.wifi) {
-      fr.srcdoc = this.browserMsg('This site can\'t be reached', 'No ESP8266 web server is running and connected to Wi-Fi.');
+      this.showPage(this.browserMsg('This site can\'t be reached', 'No ESP8266 web server is running and connected to Wi-Fi.'));
       return;
     }
     const ip = $('#url').value.replace(/^https?:\/\//, '').split('/')[0];
     $('#url').value = 'http://' + ip + path;
-    fr.srcdoc = this.browserMsg('Loading…', path);
+    this.showPage(this.browserMsg('Loading…', path));
     const r = await m.request(path);
-    if (!r.code) { fr.srcdoc = this.browserMsg('No response', r.body); return; }
+    if (!r.code) { this.showPage(this.browserMsg('No response', r.body)); return; }
     let body = r.body;
     if (!/html/i.test(r.type || '')) body = `<pre style="font:14px monospace;white-space:pre-wrap">${esc(body)}</pre>`;
     const inject = `<script>(function(){document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a){e.preventDefault();parent.postMessage({espNav:a.getAttribute('href')},'*');}});document.addEventListener('submit',function(e){e.preventDefault();var f=e.target;var q=new URLSearchParams(new FormData(f)).toString();var act=f.getAttribute('action')||'/';parent.postMessage({espNav:act+(q?'?'+q:'')},'*');});})();<\/script>`;
-    fr.srcdoc = /<\/body>/i.test(body) ? body.replace(/<\/body>/i, inject + '</body>') : body + inject;
+    this.showPage(/<\/body>/i.test(body) ? body.replace(/<\/body>/i, inject + '</body>') : body + inject);
   }
 }
 

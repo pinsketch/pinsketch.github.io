@@ -134,6 +134,15 @@ When PinSketch or DevSolAi gets a domain, sign up with a sender service (Resend,
    It adds classes, join codes, assignments and hand-ins, and lets teachers see their own students (only theirs).
 3. Try it: sign in, open your account, choose **Teacher**, then open **Classes** in the top menu and press **New class**.
 
-## G. Tell Claude when done
+## G. Security update (December 2026)
+
+Run `supabase/phase3-classes.sql` once more (SQL Editor → New query → paste → Run). It is safe to run again; it adds a limit on wrong join codes (10 per hour per account), so class codes cannot be guessed by trying many.
+
+Recommended settings in Supabase:
+- **Authentication → Sign In / Providers → Email:** minimum password length 8.
+- **Authentication → Rate Limits:** keep the defaults (they slow down sign-in guessing).
+- **Authentication → Attack Protection:** turn on CAPTCHA later if fake sign-ups appear.
+
+## H. Tell Claude when done
 
 Reply with which parts are done (for example "A, B, C done, D later"). Do not send the client secret. Nothing else is needed from you: the site only uses the publishable key it already has.

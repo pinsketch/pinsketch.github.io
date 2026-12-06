@@ -145,7 +145,8 @@ const Classes = (() => {
     async join(code) {
       const sb = await db();
       const rows = await run(sb.rpc('join_class', { join_code: normalizeClassCode(code) }));
-      return rows && rows[0];
+      if (!rows || !rows[0]) throw new Error('No class has this code. Check it with your teacher.');
+      return rows[0];
     },
     async leave(cid) { const sb = await db(); await run(sb.from('class_members').delete().eq('class_id', cid).eq('student_id', uid())); },
     // the classes I joined, their teachers' names, their assignments and my hand-ins
